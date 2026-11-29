@@ -268,10 +268,10 @@ jobs:
           $url = "$base/$name"
           $appImageUrl = "$base/$appImageName"
           $debUrl = "$base/$debName"
-          $download = "**[Baixar para Windows ($name)]($url)** (64 bits, sem assinatura de código: veja os avisos abaixo)`n`n"
-          $download += "**[Baixar para Linux (AppImage)]($appImageUrl)** (atualiza sozinho)`n`n"
-          $download += "**[Baixar para Linux (Debian/Ubuntu, .deb)]($debUrl)** (atualiza pelo gerenciador de pacotes)`n`n"
-          $verify = "### Verificar o download`n`nSHA-256 dos arquivos:`n`n``````text`n$hash  $name`n$appImageHash  $appImageName`n$debHash  $debName`n```````n`nNo PowerShell: ``(Get-FileHash .\$name).Hash``"
+          $download = "**[Download for Windows ($name)]($url)** (64-bit, unsigned: see notices below)`n`n"
+          $download += "**[Download for Linux (AppImage)]($appImageUrl)** (auto-updates)`n`n"
+          $download += "**[Download for Linux (Debian/Ubuntu, .deb)]($debUrl)** (updated via package manager)`n`n"
+          $verify = "### Verify the download`n`nSHA-256 checksums:`n`n``````text`n$hash  $name`n$appImageHash  $appImageName`n$debHash  $debName`n```````n`nIn PowerShell: ``(Get-FileHash .\$name).Hash``"
           $notes = $download + $section.Trim() + "`n`n" + $verify
           Set-Content -Encoding utf8 out/notes.md $notes
 

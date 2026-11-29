@@ -15,12 +15,12 @@ EpistulaMail is a desktop email client for Windows 10/11 (Tauri 2 + Rust + React
 | `docs-site/` | User docs, docs.epistulamail.com (Astro Starlight, 5 languages) | Vercel (`docs.yml`) |
 | `docs/` | Architecture and threat model (`arquitetura-e-ameacas.md`) | — |
 | `userstory/` | Only future, unimplemented proposals; delivered behavior is defined by `src/` and `src-tauri/` | — |
-| `CHANGELOG.md` | Keep a Changelog, in Portuguese; the release notes come from it | — |
+| `CHANGELOG.md` | Keep a Changelog (new entries in English; older entries stay in Portuguese); the release notes come from it | — |
 
 ## Language
 
-- **Portuguese (pt-BR)** is the working language: UI strings, error messages, code comments, the changelog and design-system pages. Match it. Write new comments in Portuguese, like the surrounding code.
-- **Commit messages are always in English**, even when the project is in Portuguese; use Conventional Commits.
+- **Portuguese (pt-BR)** is the working language for the product: UI strings, error messages, code comments, and design-system pages. Match it. Write new comments in Portuguese, like the surrounding code.
+- **Commit messages and releases are always in English**, even when the project is in Portuguese: use Conventional Commits in English, and write all new `CHANGELOG.md` entries and GitHub Release notes in English.
 - `README.md` is English, `README.pt-BR.md` is its Portuguese twin: change both together.
 - The docs site is pt-BR by default plus `en`, `es`, `fr`, `it` (see Docs below).
 - This file is in English on purpose.
@@ -143,7 +143,7 @@ The DS is based on the Atlassian Design System, adapted to a dense inbox. It tar
 ## Releases
 
 1. Bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
-2. Add `## [X.Y.Z] - YYYY-MM-DD` to `CHANGELOG.md` (sections: Novidades, Mudou, Corrigido, Avisos), written for users.
+2. Add `## [X.Y.Z] - YYYY-MM-DD` to `CHANGELOG.md` **in English** (sections: `Added`, `Changed`, `Fixed`, `Notices`), written for users. GitHub Release notes (`release.yml`) are always in English.
 3. After the user's explicit OK, update the docs (version history, installer file name in examples) and both READMEs if needed; do not touch them before the local implementation is tested.
 4. The user pushes the `vX.Y.Z` tag. `release.yml` builds the signed NSIS installer and opens a **draft** release; a human publishes it. Never create tags or publish releases without being asked.
 
