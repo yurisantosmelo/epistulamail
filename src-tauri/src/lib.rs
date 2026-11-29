@@ -48,7 +48,6 @@ use error::AppError;
 use session::AppState;
 use store::AccountStatus;
 use tauri::Manager;
-use tauri_plugin_dialog::DialogExt;
 
 /// Uma falha do app não grava um despejo de memória com e-mails e chaves para os relatórios de erro
 /// do Windows (US10, CA5). Só o código do erro vai para o log.
@@ -170,17 +169,6 @@ fn autostart_name() -> &'static str {
     if cfg!(debug_assertions) { "Epistula Dev" } else { "Epistula" }
 }
 
-/// O cofre do sistema não abriu: sem ele não há chave do banco. Avisa e encerra sem tocar nos dados
-/// (US17, CA2). No Linux, o cofre é o Secret Service do GNOME Keyring ou do KWallet.
-fn show_vault_error(app: &tauri::AppHandle) {
-    let message = if cfg!(target_os = "linux") {
-        "O EpistulaMail não conseguiu abrir o cofre de credenciais do sistema.\n\nNo Linux, ele precisa do Secret Service (GNOME Keyring ou KWallet). Instale ou inicie o cofre, destrave-o e abra o EpistulaMail de novo. Nenhuma mensagem foi apagada."
-    } else {
-        "O EpistulaMail não conseguiu abrir o cofre de credenciais do sistema. Verifique se ele está disponível e abra o EpistulaMail de novo. Nenhuma mensagem foi apagada."
-    };
-    app.dialog().message(message).title("EpistulaMail").kind(tauri_plugin_dialog::MessageDialogKind::Error).blocking_show();
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// Início do processo, para medir quanto a primeira tela demora (`app_ready`).
 pub static STARTED_AT: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
@@ -209,9 +197,11 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::Builder::new().app_name(autostart_name()).args(["--minimized"]).build())
         .on_window_event(|window, event| {
             // Fechar a janela a esconde na bandeja, para as notificações continuarem (US8, CA5).
+            // Com o cofre indisponível, fechar a janela encerra o app de verdade.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let app = window.app_handle().clone();
-                if app.state::<notify::Notifier>().settings().tray_on_close {
+                let vault_ok = app.try_state::<AppState>().is_some_and(|s| s.lock.vault() == privacy::VaultState::Available);
+                if vault_ok && app.state::<notify::Notifier>().settings().tray_on_close {
                     api.prevent_close();
                     let _ = window.hide();
                     tauri::async_runtime::spawn(async move {
@@ -227,14 +217,20 @@ pub fn run() {
             #[cfg(windows)]
             exclude_from_error_reports();
             let dir = app.path().app_data_dir()?;
+            enum Boot {
+                Open(keys::Opened),
+                Locked,
+                VaultUnavailable { has_existing_data: bool },
+            }
             // Com a senha do Epistula ligada (US10), o banco só abre no desbloqueio.
-            let opened = match keys::open_database(&dir, &keys::Keyring, None) {
-                Ok(opened) => Some(opened),
-                Err(AppError::Locked) => None,
+            // Sem o cofre do SO (ex.: Linux sem Secret Service), o app ainda abre a janela sem tocar nos dados.
+            let boot = match keys::open_database(&dir, &keys::Keyring, None) {
+                Ok(opened) => Boot::Open(opened),
+                Err(AppError::Locked) => Boot::Locked,
                 Err(AppError::Keyring) => {
-                    tracing::error!("cofre do sistema indisponível; o app não pode abrir o banco");
-                    show_vault_error(app.handle());
-                    std::process::exit(1);
+                    let has_existing_data = keys::database_exists(&dir);
+                    tracing::warn!(has_existing_data, "cofre do sistema indisponível na abertura; o banco não foi aberto");
+                    Boot::VaultUnavailable { has_existing_data }
                 }
                 Err(e) => {
                     tracing::error!(kind = e.kind(), "não foi possível abrir o banco local");
@@ -242,11 +238,14 @@ pub fn run() {
                 }
             };
             let state = AppState::new(app.handle().clone(), Db::closed())?;
-            match opened {
-                Some(opened) => privacy::install(&state, opened),
-                None => {
+            match boot {
+                Boot::Open(opened) => privacy::install(&state, opened),
+                Boot::Locked => {
                     state.lock.start_locked();
                     tracing::info!("app aberto bloqueado");
+                }
+                Boot::VaultUnavailable { has_existing_data } => {
+                    state.lock.set_vault_unavailable(has_existing_data);
                 }
             }
             app.manage(state);
@@ -271,7 +270,9 @@ pub fn run() {
             rule_runner::start_cleanup(app.handle());
             notify::start(app.handle());
             updater::start(app.handle());
-            tray::create(app.handle())?;
+            if let Err(e) = tray::create(app.handle()) {
+                tracing::warn!(error = %e, "não foi possível criar o ícone na bandeja");
+            }
             // Aberto com o Windows (D8): fica só na bandeja. Senão, a janela aparece.
             if !std::env::args().any(|a| a == "--minimized") {
                 if let Some(window) = app.get_webview_window("main") {
@@ -358,6 +359,8 @@ pub fn run() {
             commands::change_app_password,
             commands::remove_app_password,
             commands::wipe_local_data,
+            commands::retry_vault,
+            commands::quit_app,
             commands::get_privacy_settings,
             commands::set_lock_settings,
             commands::disk_encryption,

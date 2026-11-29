@@ -28,6 +28,7 @@ import { NotificationBell } from "./layout/NotificationBell";
 import { UpdateDialog } from "./features/update/UpdateDialog";
 import { pickActive, visibleAccounts } from "./lib/accounts";
 import { applyAppearance, cachedAppearance, parseAppearance } from "./lib/appearance";
+import { vaultBannerMessage, type Platform } from "./lib/lock";
 import { LIST_DEFAULT } from "./lib/listWidth";
 import { appliedText, emailsLabel } from "./lib/rules";
 import { finishedToast, messagesLabel } from "./lib/importing";
@@ -79,6 +80,7 @@ function Shell() {
   const lastFolder = useRef(new Map<string, string>());
   const toast = useToast();
   const appLock = useAppLock();
+  const [platform, setPlatform] = useState<Platform | null>(null);
   // Abrir arquivo de e-mail (US15): o caminho já escolhido (arrastado) e o arquivo local que recebe mais.
   const [importer, setImporter] = useState<{ path: string | null; into: Account | null } | null>(null);
   const importerOpen = useRef(false);
@@ -101,12 +103,18 @@ function Shell() {
 
   // Aparência salva no banco (US6); a cópia local já foi aplicada no main.tsx.
   useEffect(() => {
+    if (appLock.vault !== "available") return;
     api.getAppearance().then((saved) => {
       const parsed = parseAppearance(saved);
       setAppearance(parsed);
       applyAppearance(parsed);
     }).catch(() => undefined);
-  }, []);
+  }, [appLock.vault]);
+
+  useEffect(() => {
+    if (appLock.vault !== "unavailable_empty") return;
+    api.platform().then(setPlatform).catch(() => undefined);
+  }, [appLock.vault]);
 
   const changeAppearance = useCallback((change: Partial<Appearance>) => {
     setAppearance((current) => {
@@ -381,11 +389,16 @@ function Shell() {
   );
 
   if (accounts.length === 0) {
+    const vaultBanner = appLock.vault === "unavailable_empty" ? vaultBannerMessage(platform) : null;
     return (
       <>
         <div className="app-shell app-shell--no-sidebar">
           <AppBar />
-          {loadError && <div className="app-shell__banner"><Banner appearance="error">{loadError}</Banner></div>}
+          {loadError ? (
+            <div className="app-shell__banner"><Banner appearance="error">{loadError}</Banner></div>
+          ) : vaultBanner ? (
+            <div className="app-shell__banner"><Banner appearance="warning">{vaultBanner}</Banner></div>
+          ) : null}
           <div className="app-shell__center">
             <AddAccount first onConnected={onConnected} onCancel={() => undefined} onOpenFile={() => openFile()} />
           </div>

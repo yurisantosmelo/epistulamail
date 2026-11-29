@@ -21,7 +21,19 @@ use crate::store;
 #[cfg(windows)]
 const WINDOWS_LOCK_TICK: Duration = Duration::from_secs(3);
 
-/// Chave e proteção do banco aberto, e as tentativas de senha (US10, CA2 e CA3).
+/// Disponibilidade do cofre de credenciais do SO na abertura do banco.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VaultState {
+    #[default]
+    Available,
+    /// Cofre indisponível e sem banco local ainda: abre a tela inicial e tenta abrir o banco ao conectar ou importar.
+    UnavailableEmpty,
+    /// Cofre indisponível com banco local no disco: precisa do cofre para abrir os dados.
+    UnavailableWithData,
+}
+
+/// Chave e proteção do banco aberto, estado do cofre e tentativas de senha (US10, CA2 e CA3).
 #[derive(Default)]
 pub struct LockState {
     inner: std::sync::Mutex<Inner>,
@@ -33,6 +45,7 @@ struct Inner {
     protection: Option<Protection>,
     /// A senha está ligada (vale também com o app bloqueado, quando não há `protection`).
     has_password: bool,
+    vault: VaultState,
     attempts: Attempts,
 }
 
@@ -46,9 +59,23 @@ impl LockState {
         self.with(|i| i.has_password)
     }
 
+    pub fn vault(&self) -> VaultState {
+        self.with(|i| i.vault)
+    }
+
     /// O app abriu bloqueado: a senha está ligada e nada foi aberto.
     pub fn start_locked(&self) {
-        self.with(|i| i.has_password = true);
+        self.with(|i| {
+            i.has_password = true;
+            i.vault = VaultState::Available;
+        });
+    }
+
+    /// O cofre do sistema não respondeu na abertura: distingue primeira execução de banco já existente.
+    pub fn set_vault_unavailable(&self, has_existing_data: bool) {
+        self.with(|i| {
+            i.vault = if has_existing_data { VaultState::UnavailableWithData } else { VaultState::UnavailableEmpty };
+        });
     }
 
     fn protection(&self) -> Option<Protection> {
@@ -67,11 +94,12 @@ pub struct LockStatus {
     pub has_password: bool,
     /// Segundos até poder tentar a senha de novo.
     pub retry_in: u64,
+    pub vault: VaultState,
 }
 
 pub fn status(state: &AppState) -> LockStatus {
-    let retry_in = state.lock.with(|i| i.attempts.wait_seconds(Instant::now()));
-    LockStatus { locked: !state.db.is_open(), has_password: state.lock.has_password(), retry_in }
+    let (has_password, vault, retry_in) = state.lock.with(|i| (i.has_password, i.vault, i.attempts.wait_seconds(Instant::now())));
+    LockStatus { locked: has_password && !state.db.is_open(), has_password, retry_in, vault }
 }
 
 pub fn data_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
@@ -92,12 +120,64 @@ pub fn install(state: &AppState, opened: Opened) {
     });
     state.lock.with(|i| {
         i.has_password = protection.has_password();
+        i.vault = VaultState::Available;
         i.key = Some(key);
         i.protection = Some(protection);
         i.attempts.succeeded();
     });
     state.db.attach(db);
     state.mark_open();
+}
+
+/// Tenta abrir o banco de novo depois de o cofre do sistema estar indisponível na abertura.
+/// Se o banco existir e estiver protegido por senha do app, passa para o estado bloqueado.
+pub async fn retry_vault(state: &AppState) -> Result<LockStatus, AppError> {
+    if state.db.is_open() {
+        return Ok(status(state));
+    }
+    let dir = data_dir(&state.app)?;
+    let check_dir = dir.clone();
+    let result = tokio::task::spawn_blocking(move || keys::open_database(&dir, &Keyring, None))
+        .await
+        .map_err(|_| AppError::Storage)?;
+    match result {
+        Ok(opened) => {
+            install(state, opened);
+            tracing::info!("cofre do sistema disponível; banco aberto");
+            emit(state);
+            Ok(status(state))
+        }
+        Err(AppError::Locked) => {
+            state.lock.start_locked();
+            tracing::info!("cofre do sistema disponível; app aberto bloqueado");
+            emit(state);
+            Ok(status(state))
+        }
+        Err(AppError::Keyring) => {
+            state.lock.set_vault_unavailable(keys::database_exists(&check_dir));
+            emit(state);
+            Err(AppError::Keyring)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Garante que o banco esteja aberto antes de criar uma conta ou importar um arquivo.
+/// Se o app abriu sem cofre (primeira execução), tenta conectar ao cofre agora; se ainda falhar,
+/// devolve `Keyring` sem gravar nada fora do cofre.
+pub async fn ensure_open(state: &AppState) -> Result<(), AppError> {
+    if state.db.is_open() {
+        return Ok(());
+    }
+    if state.lock.vault() != VaultState::Available {
+        retry_vault(state).await?;
+        if !state.db.is_open() {
+            return Err(AppError::Locked);
+        }
+        state.wait_started().await;
+        return Ok(());
+    }
+    Err(AppError::Locked)
 }
 
 /// Desbloqueio (CA2): espera crescente entre tentativas erradas; senha errada não apaga nada.
@@ -261,7 +341,7 @@ pub async fn rotate_key(state: &AppState) -> Result<(), AppError> {
 /// "Esqueci a senha": apaga o banco, as chaves e os tokens (cifrados pela senha esquecida, não abrem
 /// mais) e começa de novo sem senha. As contas voltam pelo índice pedindo para reconectar.
 pub async fn wipe(state: &AppState) -> Result<(), AppError> {
-    if state.db.is_open() {
+    if state.db.is_open() || !state.lock.has_password() {
         return Err(AppError::InvalidInput);
     }
     let dir = data_dir(&state.app)?;
@@ -445,5 +525,24 @@ mod tests {
         assert!(stack_has_crypt("crypt\npart\ndisk\n"), "dm-crypt na pilha do lsblk");
         assert!(!stack_has_crypt("lvm\npart\ndisk\n"), "LVM sem LUKS não conta");
         assert!(!stack_has_crypt(""));
+    }
+
+    #[test]
+    fn vault_unavailable_distinguishes_empty_from_existing_data() {
+        let lock = LockState::default();
+        assert_eq!(lock.vault(), VaultState::Available);
+        assert!(!lock.has_password());
+
+        lock.set_vault_unavailable(false);
+        assert_eq!(lock.vault(), VaultState::UnavailableEmpty);
+        assert!(!lock.has_password());
+
+        lock.set_vault_unavailable(true);
+        assert_eq!(lock.vault(), VaultState::UnavailableWithData);
+        assert!(!lock.has_password());
+
+        lock.start_locked();
+        assert_eq!(lock.vault(), VaultState::Available);
+        assert!(lock.has_password());
     }
 }

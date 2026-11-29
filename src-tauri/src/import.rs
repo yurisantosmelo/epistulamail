@@ -163,6 +163,7 @@ pub async fn start_mail_import(
     into: Option<String>,
 ) -> Result<Account, AppError> {
     let source = source_path(&path)?;
+    crate::privacy::ensure_open(&state).await?;
     if importer.running.lock().expect("trava").is_some() {
         return Err(AppError::ImportBusy);
     }
@@ -270,6 +271,9 @@ pub struct ArchiveView {
 /// Configurações → Geral → Arquivos de e-mail, e o aviso de importação interrompida.
 #[tauri::command]
 pub async fn list_archives(state: State<'_, AppState>, importer: State<'_, Importer>) -> Result<Vec<ArchiveView>, AppError> {
+    if !state.db.is_open() && state.lock.vault() == crate::privacy::VaultState::UnavailableEmpty {
+        return Ok(Vec::new());
+    }
     let running = importer.running.lock().expect("trava").as_ref().map(|(id, _)| id.clone());
     let (archives, sizes) = state.db.call(|c| Ok((archive_store::list_archives(c)?, store::stored_bytes_by_account(c)?))).await?;
     let sizes: HashMap<String, u64> = sizes.into_iter().collect();
