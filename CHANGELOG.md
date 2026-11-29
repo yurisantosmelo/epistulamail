@@ -4,6 +4,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [1.2.1] - 2026-11-29
+
+### Corrigido
+
+- No Linux sem Secret Service ativo (GNOME Keyring ou KWallet), o EpistulaMail agora abre a janela normalmente em vez de travar na inicialização: na primeira abertura, mostra a tela inicial com um aviso para iniciar o cofre antes de conectar uma conta ou abrir um arquivo; se já existir banco local, mostra uma tela com as opções "Tentar de novo" e "Fechar" sem tocar nos dados.
+- Falha ao criar o ícone da bandeja em ambientes Linux mínimos não impede mais a abertura do app.
+
+### Mudou
+
+- Ajustes visuais de cores, espaçamento e layout a partir dos tokens do design system.
+- O código do EpistulaMail passa a ser distribuído sob a licença MIT (`LICENSE`).
+
 ## [1.2.0] - 2026-10-31
 
 ### Novidades
