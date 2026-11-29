@@ -41,3 +41,21 @@ export function retryLabel(seconds: number): string {
 export function isLockShortcut(e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean; key: string }): boolean {
   return (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "l";
 }
+
+export type Platform = "windows" | "linux" | "macos";
+
+/** Aviso na tela inicial quando não há banco ainda e o cofre do SO está indisponível. */
+export function vaultBannerMessage(platform: Platform | null): string {
+  if (platform === "linux") {
+    return "O cofre de credenciais do sistema (GNOME Keyring ou KWallet) não está disponível. Inicie e destrave o cofre antes de conectar uma conta ou abrir um arquivo.";
+  }
+  return "O cofre de credenciais do sistema não está disponível. Verifique se ele está ativo antes de conectar uma conta ou abrir um arquivo.";
+}
+
+/** Orientação na tela de bloqueio do cofre quando já existe banco cifrado no disco. */
+export function vaultBlockedDescription(platform: Platform | null): string {
+  if (platform === "linux") {
+    return "O EpistulaMail precisa do Secret Service (GNOME Keyring ou KWallet) para abrir os dados cifrados deste computador. Inicie ou destrave o cofre e tente de novo.";
+  }
+  return "O EpistulaMail precisa do cofre de credenciais do sistema para abrir os dados cifrados deste computador. Verifique se ele está disponível e tente de novo.";
+}

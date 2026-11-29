@@ -3,17 +3,24 @@
 // Ctrl+Shift+L.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { idleLimitMs, isLockShortcut } from "../../lib/lock";
-import { api, onBackendEvent, type LockMinutes, type LockStatus } from "../../lib/tauri";
+import { api, onBackendEvent, type LockMinutes, type LockStatus, type VaultState } from "../../lib/tauri";
 import { UnlockScreen } from "./UnlockScreen";
+import { VaultUnavailableScreen } from "./VaultUnavailableScreen";
 
 interface AppLock {
   hasPassword: boolean;
+  vault: VaultState;
   lockNow: () => void;
   /** As Configurações avisam quando o tempo sem uso muda. */
   setIdleMinutes: (minutes: LockMinutes) => void;
 }
 
-const LockContext = createContext<AppLock>({ hasPassword: false, lockNow: () => undefined, setIdleMinutes: () => undefined });
+const LockContext = createContext<AppLock>({
+  hasPassword: false,
+  vault: "available",
+  lockNow: () => undefined,
+  setIdleMinutes: () => undefined,
+});
 
 export const useAppLock = () => useContext(LockContext);
 
@@ -26,11 +33,12 @@ export function LockGate({ children }: { children: ReactNode }) {
   const [idleMinutes, setIdleMinutes] = useState<LockMinutes | null>(null);
 
   useEffect(() => {
-    api.lockStatus().then(setStatus).catch(() => setStatus({ locked: false, hasPassword: false, retryIn: 0 }));
+    api.lockStatus().then(setStatus).catch(() => setStatus({ locked: false, hasPassword: false, retryIn: 0, vault: "available" }));
     return onBackendEvent("lock-changed", setStatus);
   }, []);
 
-  const unlocked = status !== null && !status.locked;
+  const vault: VaultState = status?.vault ?? "available";
+  const unlocked = status !== null && !status.locked && vault !== "unavailable_with_data";
   const hasPassword = !!status?.hasPassword;
 
   useEffect(() => {
@@ -75,6 +83,7 @@ export function LockGate({ children }: { children: ReactNode }) {
   }, [unlocked, hasPassword, lockNow]);
 
   if (status === null) return null;
+  if (status.vault === "unavailable_with_data") return <VaultUnavailableScreen />;
   if (status.locked) return <UnlockScreen retryIn={status.retryIn} />;
-  return <LockContext.Provider value={{ hasPassword, lockNow, setIdleMinutes }}>{children}</LockContext.Provider>;
+  return <LockContext.Provider value={{ hasPassword, vault, lockNow, setIdleMinutes }}>{children}</LockContext.Provider>;
 }

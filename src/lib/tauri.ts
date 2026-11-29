@@ -419,12 +419,16 @@ export interface LinkOpened {
   warning: MisleadingLink | null;
 }
 
+/** Disponibilidade do cofre do SO na abertura. */
+export type VaultState = "available" | "unavailable_empty" | "unavailable_with_data";
+
 /** Senha do Epistula e bloqueio (US10, CA2 e CA3). */
 export interface LockStatus {
   locked: boolean;
   hasPassword: boolean;
   /** Segundos até poder tentar a senha de novo. */
   retryIn: number;
+  vault: VaultState;
 }
 
 /** "Bloquear depois de" em minutos, ou "never" (D2: 15). */
@@ -829,6 +833,10 @@ export const api = {
   removeAppPassword: (current: string) => call<void>("remove_app_password", { current }),
   /** "Esqueci a senha": apaga os dados deste computador e começa de novo, sem senha. */
   wipeLocalData: () => call<void>("wipe_local_data"),
+  /** Tenta abrir o banco de novo quando o cofre do SO não estava disponível na abertura. */
+  retryVault: () => call<LockStatus>("retry_vault"),
+  /** Fecha o app de verdade (usado quando o cofre está indisponível). */
+  quitApp: () => call<void>("quit_app"),
   getPrivacySettings: () => call<PrivacySettings>("get_privacy_settings"),
   setLockSettings: (settings: LockSettings) => call<LockSettings>("set_lock_settings", { minutes: settings.minutes, withWindows: settings.withWindows }),
   /** O disco do Epistula está cifrado (BitLocker no Windows, LUKS no Linux)? `null` quando não dá para saber. */

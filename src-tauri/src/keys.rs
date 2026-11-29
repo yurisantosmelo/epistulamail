@@ -75,6 +75,11 @@ fn opens(path: &Path, key: &DbKey) -> bool {
     path.exists() && db::opens_with(path, key)
 }
 
+/// Já existe um arquivo de banco local na pasta de dados?
+pub fn database_exists(dir: &Path) -> bool {
+    dir.join(db::FILE_NAME).exists()
+}
+
 /// Abre o banco com a chave do cofre. Com a senha ligada e sem `password`, devolve `Locked` antes
 /// de tocar em qualquer coisa; com a senha errada, `WrongPassword`, sem pôr nada de lado. Sem chave,
 /// ou com uma chave que não abre o arquivo, o arquivo é posto de lado e um banco novo é criado: o
@@ -399,5 +404,44 @@ pub(crate) mod tests {
         assert!(!has_mark(&fresh.db));
         assert!(!fresh.protection.has_password());
         assert!(vault.raw(KeySlot::Current).is_some());
+    }
+
+    struct UnavailableVault;
+
+    impl KeyVault for UnavailableVault {
+        fn load(&self, _slot: KeySlot) -> Result<Option<StoredKey>, AppError> {
+            Err(AppError::Keyring)
+        }
+        fn save(&self, _slot: KeySlot, _key: &StoredKey) -> Result<(), AppError> {
+            Err(AppError::Keyring)
+        }
+        fn delete(&self, _slot: KeySlot) -> Result<(), AppError> {
+            Err(AppError::Keyring)
+        }
+    }
+
+    #[test]
+    fn unavailable_vault_creates_nothing_on_first_open() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!database_exists(dir.path()));
+        assert!(matches!(open_database(dir.path(), &UnavailableVault, None), Err(AppError::Keyring)));
+        assert!(!database_exists(dir.path()), "nenhum banco é criado sem o cofre");
+    }
+
+    #[test]
+    fn unavailable_vault_never_touches_existing_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let vault = Memory::default();
+        let db = open(dir.path(), &vault).db;
+        mark(&db);
+        drop(db);
+
+        assert!(database_exists(dir.path()));
+        assert!(matches!(open_database(dir.path(), &UnavailableVault, None), Err(AppError::Keyring)));
+        assert!(database_exists(dir.path()));
+        assert_eq!(set_aside_files(dir.path()), 0, "banco existente não pode ser posto de lado");
+
+        let reopened = open(dir.path(), &vault).db;
+        assert!(has_mark(&reopened), "quando o cofre volta, o banco abre intacto");
     }
 }

@@ -64,6 +64,9 @@ fn require_usable(account: &Account) -> Result<(), AppError> {
 
 #[tauri::command]
 pub async fn list_accounts(state: State<'_, AppState>) -> Result<Vec<Account>, AppError> {
+    if !state.db.is_open() && state.lock.vault() == privacy::VaultState::UnavailableEmpty {
+        return Ok(Vec::new());
+    }
     state.wait_started().await;
     state.db.call(|c| store::list_accounts(c)).await
 }
@@ -189,6 +192,7 @@ pub async fn connect_manual_account(
     input: ManualAccountInput,
 ) -> Result<Connected, AppError> {
     let (config, incoming_password, outgoing_password) = manual_config(input)?;
+    privacy::ensure_open(&state).await?;
     imap_client::test_password(&config.incoming, incoming_password.as_str()).await?;
     send::test_password(&config.outgoing, outgoing_password.as_str()).await?;
 
@@ -242,6 +246,7 @@ pub async fn connect_manual_account(
 async fn connect(app: &AppHandle, state: &AppState, provider: &str) -> Result<Connected, AppError> {
     let entry = providers::connectable(provider)?;
     let AuthKind::OAuth2(oauth_provider) = entry.auth else { return Err(AppError::ProviderUnavailable) };
+    privacy::ensure_open(state).await?;
     let cancel = state.begin_connect();
     let result = oauth::authorize(&state.http, oauth_provider, cancel, |url| {
         app.opener().open_url(url, None::<&str>).map_err(|e| {
@@ -1492,6 +1497,16 @@ pub async fn rule_suggestions(state: State<'_, AppState>, message_id: String) ->
 #[tauri::command]
 pub fn lock_status(state: State<'_, AppState>) -> LockStatus {
     privacy::status(&state)
+}
+
+#[tauri::command]
+pub async fn retry_vault(state: State<'_, AppState>) -> Result<LockStatus, AppError> {
+    privacy::retry_vault(&state).await
+}
+
+#[tauri::command]
+pub fn quit_app(app: AppHandle) {
+    app.exit(0);
 }
 
 #[tauri::command]
