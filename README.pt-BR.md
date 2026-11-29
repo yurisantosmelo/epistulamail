@@ -72,4 +72,4 @@ Issues e pull requests são bem-vindos em português ou inglês. Leia o `AGENTS.
 
 ## Licença
 
-A definir.
+Distribuído sob a [licença MIT](LICENSE).

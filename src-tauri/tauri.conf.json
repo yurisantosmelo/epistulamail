@@ -32,6 +32,8 @@
     "createUpdaterArtifacts": true,
     "publisher": "EpistulaMail",
     "copyright": "© 2026 Yuri Melo",
+    "license": "MIT",
+    "licenseFile": "../LICENSE",
     "category": "Productivity",
     "shortDescription": "Cliente de e-mail desktop",
     "longDescription": "Cliente de e-mail que guarda as mensagens no seu computador, num banco cifrado, sem passar por um servidor do EpistulaMail.",
