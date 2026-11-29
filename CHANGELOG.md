@@ -4,6 +4,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [1.2.2] - 2026-11-29
+
+### Fixed
+
+- Manual IMAP/SMTP accounts with "Use incoming credentials" enabled now preserve the configured outgoing server, port, security mode, and authentication method instead of reusing the incoming IMAP host and port (fixing SMTP connection failures on providers such as Hostinger).
+
+### Changed
+
+- Moved the "Use incoming credentials" checkbox above the Incoming and Outgoing columns in the manual account setup form so both columns stay symmetrically aligned row by row.
+- GitHub Release notes and new changelog entries are now published in English.
+
 ## [1.2.1] - 2026-11-29
 
 ### Corrigido
