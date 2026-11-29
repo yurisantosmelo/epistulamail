@@ -72,4 +72,4 @@ Issues and pull requests are welcome in English or Portuguese. Read `AGENTS.md` 
 
 ## License
 
-To be defined.
+Licensed under the [MIT License](LICENSE).

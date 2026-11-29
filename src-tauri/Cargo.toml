@@ -2,6 +2,7 @@
 name = "epistula"
 version = "1.2.0"
 description = "Cliente de e-mail desktop Epistula"
+license = "MIT"
 edition = "2021"
 rust-version = "1.88"
 publish = false
