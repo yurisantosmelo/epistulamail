@@ -68,15 +68,13 @@ export function manualAccountInput(form: ManualFormState): ManualAccountInput {
     username: form.incomingUser.trim(),
     password: form.incomingPassword,
   };
-  const outgoing = form.sameCredentials
-    ? { ...incoming }
-    : {
-        host: form.outgoingHost.trim(),
-        port: portOf(form.outgoingPort) ?? 0,
-        security: form.outgoingSecurity,
-        auth: form.outgoingAuth,
-        username: form.outgoingUser.trim(),
-        password: form.outgoingPassword,
-      };
+  const outgoing = {
+    host: form.outgoingHost.trim(),
+    port: portOf(form.outgoingPort) ?? 0,
+    security: form.outgoingSecurity,
+    auth: form.outgoingAuth,
+    username: form.sameCredentials ? incoming.username : form.outgoingUser.trim(),
+    password: form.sameCredentials ? incoming.password : form.outgoingPassword,
+  };
   return { incoming, outgoing, useIncomingCredentials: form.sameCredentials };
 }

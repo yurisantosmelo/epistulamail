@@ -32,10 +32,29 @@ describe("US22 · conta manual", () => {
     expect(errors.outgoingPassword).toBeTruthy();
   });
 
-  it("copia entrada para saída quando as credenciais são compartilhadas", () => {
-    const input = manualAccountInput(form({ sameCredentials: true }));
+  it("compartilha apenas usuário e senha quando as credenciais são da entrada", () => {
+    const input = manualAccountInput(
+      form({
+        sameCredentials: true,
+        incomingHost: "imap.hostinger.com",
+        incomingPort: "993",
+        incomingSecurity: "tls",
+        outgoingHost: "smtp.hostinger.com",
+        outgoingPort: "465",
+        outgoingSecurity: "starttls",
+        outgoingUser: "outro@exemplo.com",
+        outgoingPassword: "outra",
+      }),
+    );
     expect(input.useIncomingCredentials).toBe(true);
-    expect(input.outgoing).toEqual(input.incoming);
+    expect(input.outgoing).toEqual({
+      host: "smtp.hostinger.com",
+      port: 465,
+      security: "starttls",
+      auth: "password",
+      username: "ana@exemplo.com",
+      password: "segredo",
+    });
   });
 
   it("mantém a saída separada quando as credenciais são próprias", () => {

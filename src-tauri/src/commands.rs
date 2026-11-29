@@ -2295,4 +2295,35 @@ mod tests {
         assert!(account_id("0f8b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d").is_ok());
         assert_eq!(account_id("x"), Err(AppError::InvalidId));
     }
+
+    #[test]
+    fn shared_credentials_keep_outgoing_server_settings() {
+        let input = ManualAccountInput {
+            incoming: ManualEndpointInput {
+                host: "imap.hostinger.com".into(),
+                port: 993,
+                security: "tls".into(),
+                auth: "password".into(),
+                username: "ana@exemplo.com".into(),
+                password: Some("segredo".into()),
+            },
+            outgoing: ManualEndpointInput {
+                host: "smtp.hostinger.com".into(),
+                port: 465,
+                security: "starttls".into(),
+                auth: "password".into(),
+                username: "outro@exemplo.com".into(),
+                password: None,
+            },
+            use_incoming_credentials: true,
+        };
+        let (config, incoming_pw, outgoing_pw) = manual_config(input).unwrap();
+        assert_eq!(config.outgoing.host, "smtp.hostinger.com");
+        assert_eq!(config.outgoing.port, 465);
+        assert_eq!(config.outgoing.security, Security::StartTls);
+        assert_eq!(config.outgoing.auth, AuthMethod::Password);
+        assert_eq!(config.outgoing.username, "ana@exemplo.com");
+        assert_eq!(incoming_pw.as_str(), "segredo");
+        assert_eq!(outgoing_pw.as_str(), "segredo");
+    }
 }

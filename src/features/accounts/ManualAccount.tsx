@@ -88,11 +88,16 @@ export function ManualAccount({ onConnected, onBack }: ManualAccountProps) {
       <div>
         <h2 className="settings__title">Conectar uma conta</h2>
         <p className="setting__desc">
-          Informe os servidores de entrada e de saída. Teste os dois antes de conectar; a senha fica no cofre do sistema.
+          Informe os servidores de entrada e de saída. Só conexões seguras (SSL/TLS ou STARTTLS) são aceitas; teste os dois lados antes de conectar.
         </p>
       </div>
 
       {error && <SectionMessage appearance="error" title="Não foi possível conectar">{error.message}</SectionMessage>}
+
+      <label className="choice">
+        <input type="checkbox" className="checkbox" checked={form.sameCredentials} onChange={(e) => update("sameCredentials", e.target.checked)} />
+        Usar as mesmas credenciais da entrada
+      </label>
 
       <div className="form-columns">
         <div className="settings__group">
@@ -102,20 +107,17 @@ export function ManualAccount({ onConnected, onBack }: ManualAccountProps) {
           <div className="field">
             <span className="field__label">Segurança da conexão</span>
             <Select label="Segurança da conexão de entrada" value={form.incomingSecurity} options={SECURITY_OPTIONS} onChange={(value) => update("incomingSecurity", value as ManualFormState["incomingSecurity"])} />
-            <span className="field__help">Só conexões seguras; não oferecemos “sem segurança”.</span>
           </div>
           <div className="field">
             <span className="field__label">Autenticação</span>
             <Select label="Autenticação de entrada" value={form.incomingAuth} options={AUTH_OPTIONS} onChange={(value) => update("incomingAuth", value as ManualFormState["incomingAuth"])} />
-            <span className="field__help">Senha criptografada, Kerberos/GSSAPI e NTLM entram nas próximas fatias.</span>
           </div>
           <TextField label="Usuário" value={form.incomingUser} error={errors.incomingUser} autoComplete="username" placeholder="ana@exemplo.com" onChange={(e) => update("incomingUser", e.target.value)} />
-          <PasswordField label="Senha" value={form.incomingPassword} error={errors.incomingPassword} autoComplete="current-password" help="Guardada no cofre do sistema, nunca no banco do app." onChange={(e) => update("incomingPassword", e.target.value)} />
+          <PasswordField label="Senha" value={form.incomingPassword} error={errors.incomingPassword} autoComplete="current-password" help="Guardada no cofre do sistema." onChange={(e) => update("incomingPassword", e.target.value)} />
         </div>
 
         <div className="settings__group">
           <h3 className="settings__group-title">Saída</h3>
-          <label className="choice"><input type="checkbox" className="checkbox" checked={form.sameCredentials} onChange={(e) => update("sameCredentials", e.target.checked)} />Usar as mesmas credenciais da entrada</label>
           <TextField label="Servidor" value={form.outgoingHost} error={errors.outgoingHost} placeholder="mail.exemplo.com" autoComplete="off" onChange={(e) => update("outgoingHost", e.target.value)} />
           <TextField label="Porta" value={form.outgoingPort} error={errors.outgoingPort} inputMode="numeric" onChange={(e) => update("outgoingPort", e.target.value)} />
           <div className="field">
@@ -125,7 +127,6 @@ export function ManualAccount({ onConnected, onBack }: ManualAccountProps) {
           <div className="field">
             <span className="field__label">Autenticação</span>
             <Select label="Autenticação de saída" value={form.outgoingAuth} options={AUTH_OPTIONS} onChange={(value) => update("outgoingAuth", value as ManualFormState["outgoingAuth"])} />
-            <span className="field__help">Senha normal funciona agora; os outros métodos aparecem como “em breve”.</span>
           </div>
           <TextField
             label="Usuário"
