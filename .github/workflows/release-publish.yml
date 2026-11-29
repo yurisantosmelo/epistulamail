@@ -1,0 +1,147 @@
+# Job reutilizável que consolida os artefatos Linux + Windows, gera notes.md e latest.json
+# e cria o rascunho da release no GitHub (ou sobe um artefato consolidado no ensaio).
+name: Release Publish
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      dry_run:
+        type: boolean
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Notas, latest.json e rascunho
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar artefatos Linux
+        uses: actions/download-artifact@v4
+        with:
+          name: epistula-linux-${{ inputs.version }}
+          path: out/
+
+      - name: Baixar artefatos Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: epistula-windows-${{ inputs.version }}
+          path: out/
+
+      - name: Montar notas e latest.json
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+          import re
+          import sys
+
+          version = os.environ["VERSION"]
+          repo = os.environ["REPO"]
+          out = pathlib.Path("out")
+          product = json.loads(pathlib.Path("src-tauri/tauri.conf.json").read_text(encoding="utf-8"))["productName"]
+
+          win_name = f"{product}_{version}_x64-setup.exe"
+          appimage_name = f"{product}_{version}_amd64.AppImage"
+          deb_name = f"{product}_{version}_amd64.deb"
+
+          required = [
+              win_name, f"{win_name}.sig", f"{win_name}.sha256",
+              appimage_name, f"{appimage_name}.sig", f"{appimage_name}.sha256",
+              deb_name, f"{deb_name}.sha256",
+          ]
+          missing = [name for name in required if not (out / name).is_file()]
+          if missing:
+              sys.exit(f"Artefatos ausentes em out/: {', '.join(missing)}")
+
+          win_sig = (out / f"{win_name}.sig").read_text(encoding="utf-8").strip()
+          appimage_sig = (out / f"{appimage_name}.sig").read_text(encoding="utf-8").strip()
+          win_hash = (out / f"{win_name}.sha256").read_text(encoding="utf-8").split()[0].lower()
+          appimage_hash = (out / f"{appimage_name}.sha256").read_text(encoding="utf-8").split()[0].lower()
+          deb_hash = (out / f"{deb_name}.sha256").read_text(encoding="utf-8").split()[0].lower()
+
+          changelog = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(rf"(?m)^## \[{re.escape(version)}\].*$", changelog)
+          if not match:
+              sys.exit(f"CHANGELOG.md não tem a seção [{version}]")
+          rest = changelog[match.end():]
+          nxt = re.search(r"(?m)^## \[", rest)
+          section = (rest[:nxt.start()] if nxt else rest).strip()
+
+          base = f"https://github.com/{repo}/releases/download/v{version}"
+          win_url = f"{base}/{win_name}"
+          appimage_url = f"{base}/{appimage_name}"
+          deb_url = f"{base}/{deb_name}"
+
+          download = (
+              f"**[Download for Windows ({win_name})]({win_url})** (64-bit, unsigned: see notices below)\n\n"
+              f"**[Download for Linux (AppImage)]({appimage_url})** (auto-updates)\n\n"
+              f"**[Download for Linux (Debian/Ubuntu, .deb)]({deb_url})** (updated via package manager)\n\n"
+          )
+          verify = (
+              "### Verify the download\n\n"
+              "SHA-256 checksums:\n\n"
+              "```text\n"
+              f"{win_hash}  {win_name}\n"
+              f"{appimage_hash}  {appimage_name}\n"
+              f"{deb_hash}  {deb_name}\n"
+              "```\n\n"
+              f"In PowerShell: `(Get-FileHash .\\{win_name}).Hash`\n"
+          )
+          (out / "notes.md").write_text(download + section + "\n\n" + verify, encoding="utf-8")
+
+          latest = {
+              "version": version,
+              "notes": section,
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": {
+                  "windows-x86_64": {"signature": win_sig, "url": win_url},
+                  "linux-x86_64": {"signature": appimage_sig, "url": appimage_url},
+              },
+          }
+          (out / "latest.json").write_text(json.dumps(latest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+          print(f"{win_name}  {win_hash}")
+          print(f"{appimage_name}  {appimage_hash}")
+          print(f"{deb_name}  {deb_hash}")
+          PY
+
+      - name: Artefato do ensaio
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: epistula-${{ inputs.version }}-release
+          path: out/
+          retention-days: 7
+
+      - name: Release (rascunho)
+        if: ${{ !inputs.dry_run }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          product=$(grep -m1 '"productName"' src-tauri/tauri.conf.json | sed 's/.*"productName": "\([^"]*\)".*/\1/')
+          assets=()
+          for file in out/*; do
+            name=$(basename "$file")
+            if [[ "$name" != "notes.md" && "$name" != "latest.json" ]]; then
+              assets+=("$file")
+            fi
+          done
+          gh release create "v${VERSION}" "${assets[@]}" "out/latest.json" \
+            --draft --verify-tag --title "${product} ${VERSION}" --notes-file out/notes.md

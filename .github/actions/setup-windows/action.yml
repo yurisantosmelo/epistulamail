@@ -1,0 +1,38 @@
+name: Setup Windows
+description: Prepara Perl portátil para o OpenSSL do SQLCipher, toolchain Rust e cache compartilhado no Windows.
+
+inputs:
+  components:
+    description: Componentes extras do rustup (ex. clippy)
+    required: false
+    default: ""
+  save-cache:
+    description: Salvar cache do Cargo ao fim do job
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # Perl portátil para o OpenSSL embutido do SQLCipher.
+    - uses: actions/cache@v4
+      with:
+        path: .tools
+        key: tools-${{ hashFiles('scripts/setup-build-tools.ps1') }}
+
+    - name: Ferramentas de build
+      shell: pwsh
+      run: |
+        ./scripts/setup-build-tools.ps1
+        "OPENSSL_SRC_PERL=$env:GITHUB_WORKSPACE/.tools/strawberry/perl/bin/perl.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: ${{ inputs.components }}
+
+    # Chave compartilhada entre CI (main) e releases: tags só leem cache da branch padrão.
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri -> target
+        shared-key: rust-windows
+        save-if: ${{ inputs.save-cache }}

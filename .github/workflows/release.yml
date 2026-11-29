@@ -1,18 +1,14 @@
-# Release do Epistula: na tag vX.Y.Z, compila o instalador .exe (NSIS) e os pacotes Linux (AppImage e
-# .deb) e cria a release no GitHub como rascunho, com as notas da seção da versão no CHANGELOG.md e o
-# SHA-256 de cada arquivo. Quem publica é uma pessoa, depois de revisar o rascunho.
+# Release do EpistulaMail: na tag vX.Y.Z, valida versão/testes, compila Linux e Windows em paralelo
+# e cria o rascunho da release no GitHub com notas em inglês (CHANGELOG.md) e SHA-256.
+# Quem publica é uma pessoa, depois de revisar o rascunho.
 #
-# "Run workflow" (workflow_dispatch) faz um ensaio: compila os mesmos pacotes e os deixa como artefato
-# da execução, sem criar tag nem release.
+# "Run workflow" (workflow_dispatch) faz um ensaio: compila os pacotes e os deixa como artefato,
+# sem criar tag nem release.
 #
 # Segredos do repositório (Settings → Secrets and variables → Actions):
-#   EPISTULA_GOOGLE_CLIENT_ID e EPISTULA_GOOGLE_CLIENT_SECRET (obrigatórios): o cliente OAuth "Desktop app" do Google,
-#     embutido no binário na compilação (provider.rs, option_env!) até existir o servidor de login.
-#   EPISTULA_MS_CLIENT_ID (obrigatório): o client ID do app "EpistulaMail" no Entra (contas pessoais).
-#   TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD (obrigatórios): a chave que assina os pacotes para
-#     a atualização automática; o app só instala o que a chave pública do tauri.conf.json confere. Perder a chave
-#     impede atualizar quem já instalou: guarde uma cópia fora do computador.
-# Os pacotes saem sem assinatura de código (ver CHANGELOG.md, "Avisos").
+#   EPISTULA_GOOGLE_CLIENT_ID e EPISTULA_GOOGLE_CLIENT_SECRET (obrigatórios): cliente OAuth Google.
+#   EPISTULA_MS_CLIENT_ID (obrigatório): client ID do app no Entra (contas pessoais Microsoft).
+#   TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD (obrigatórios): assinatura do updater.
 name: Release
 
 on:
@@ -28,14 +24,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  linux:
-    name: Pacotes Linux
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
+  validate:
+    name: Validar versão e frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' }}
+      save_cache: ${{ github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Versão
+      - name: Conferir versão e CHANGELOG
         id: version
         shell: bash
         run: |
@@ -54,259 +54,62 @@ jobs:
           grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md não tem a seção [$version]"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Credenciais OAuth
+      - name: Conferir segredos obrigatórios
         shell: bash
         env:
           GOOGLE_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
           GOOGLE_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
           MS_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          SIGNING_PASS: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           if [[ -z "${GOOGLE_ID:-}" || -z "${GOOGLE_SECRET:-}" || -z "${MS_ID:-}" ]]; then
-            echo "Cadastre os segredos EPISTULA_GOOGLE_CLIENT_ID, EPISTULA_GOOGLE_CLIENT_SECRET e EPISTULA_MS_CLIENT_ID no repositório."
+            echo "Cadastre EPISTULA_GOOGLE_CLIENT_ID, EPISTULA_GOOGLE_CLIENT_SECRET e EPISTULA_MS_CLIENT_ID."
+            exit 1
+          fi
+          if [[ -z "${SIGNING_KEY:-}" || -z "${SIGNING_PASS:-}" ]]; then
+            echo "Cadastre TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD."
             exit 1
           fi
 
-      - name: Dependências do sistema
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            libdbus-1-dev \
-            libxdo-dev \
-            libssl-dev \
-            build-essential \
-            pkg-config \
-            perl \
-            curl \
-            wget \
-            file
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-frontend
       - name: Testes do frontend
         run: pnpm test
+      - name: Design system
+        run: pnpm ds:check
 
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-          shared-key: release-linux
-
-      - name: Testes do backend
-        working-directory: src-tauri
-        run: cargo test --locked
-
-      - name: Pacotes
-        env:
-          EPISTULA_GOOGLE_CLIENT_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
-          EPISTULA_GOOGLE_CLIENT_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
-          EPISTULA_MS_CLIENT_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri build --ci --bundles appimage,deb
-
-      - name: Artefatos Linux
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          mkdir -p out-linux
-          appimage=$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)
-          deb=$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)
-          if [[ -z "$appimage" || -z "$deb" ]]; then
-            echo "AppImage ou .deb não encontrados em src-tauri/target/release/bundle"
-            exit 1
-          fi
-          if [[ ! -f "$appimage.sig" ]]; then
-            echo "Assinatura do AppImage não encontrada: confira os segredos TAURI_SIGNING_*"
-            exit 1
-          fi
-          product=$(grep -m1 '"productName"' src-tauri/tauri.conf.json | sed 's/.*"productName": "\([^"]*\)".*/\1/')
-          apname="${product}_${VERSION}_amd64.AppImage"
-          debname="${product}_${VERSION}_amd64.deb"
-          cp "$appimage" "out-linux/$apname"
-          cp "$appimage.sig" "out-linux/$apname.sig"
-          cp "$deb" "out-linux/$debname"
-          (cd out-linux && sha256sum "$apname" > "$apname.sha256" && sha256sum "$debname" > "$debname.sha256")
-
-      - name: Artefato do ensaio e da release
-        uses: actions/upload-artifact@v4
-        with:
-          name: epistula-linux-${{ steps.version.outputs.version }}
-          path: out-linux/
-          retention-days: 7
+  linux:
+    name: Pacotes Linux
+    needs: validate
+    uses: ./.github/workflows/release-linux.yml
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      save_cache: ${{ needs.validate.outputs.save_cache == 'true' }}
+    secrets:
+      EPISTULA_GOOGLE_CLIENT_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
+      EPISTULA_GOOGLE_CLIENT_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
+      EPISTULA_MS_CLIENT_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   windows:
-    name: Instalador Windows e release
-    needs: linux
-    runs-on: windows-latest
-    timeout-minutes: 60
-    env:
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
-      # O Perl portátil não fica mais no .cargo/config.toml: o Cargo não tem [env] por sistema.
-      OPENSSL_SRC_PERL: ${{ github.workspace }}/.tools/strawberry/perl/bin/perl.exe
-    steps:
-      - uses: actions/checkout@v4
+    name: Instalador Windows
+    needs: validate
+    uses: ./.github/workflows/release-windows.yml
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      save_cache: ${{ needs.validate.outputs.save_cache == 'true' }}
+    secrets:
+      EPISTULA_GOOGLE_CLIENT_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
+      EPISTULA_GOOGLE_CLIENT_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
+      EPISTULA_MS_CLIENT_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
-      # A versão vem do tauri.conf.json; os três arquivos precisam concordar e, na tag, bater com ela.
-      - name: Versão
-        id: version
-        shell: pwsh
-        run: |
-          $tauri = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          $node = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $cargo = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-          if ($tauri -ne $node -or $tauri -ne $cargo) { throw "Versões diferentes: tauri.conf.json $tauri, package.json $node, Cargo.toml $cargo" }
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$tauri") { throw "A tag $env:GITHUB_REF_NAME não bate com a versão $tauri" }
-          $notes = Get-Content CHANGELOG.md -Raw
-          if ($notes -notmatch "(?m)^## \[$([regex]::Escape($tauri))\]") { throw "CHANGELOG.md não tem a seção [$tauri]" }
-          "version=$tauri" >> $env:GITHUB_OUTPUT
-
-      - name: Credenciais OAuth
-        shell: pwsh
-        env:
-          GOOGLE_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
-          GOOGLE_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
-          MS_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
-        run: |
-          if (-not $env:GOOGLE_ID -or -not $env:GOOGLE_SECRET -or -not $env:MS_ID) {
-            throw 'Cadastre os segredos EPISTULA_GOOGLE_CLIENT_ID, EPISTULA_GOOGLE_CLIENT_SECRET e EPISTULA_MS_CLIENT_ID no repositório.'
-          }
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Testes do frontend
-        run: pnpm test
-
-      # Perl portátil para o OpenSSL embutido do SQLCipher.
-      - uses: actions/cache@v4
-        with:
-          path: .tools
-          key: tools-${{ hashFiles('scripts/setup-build-tools.ps1') }}
-      - name: Ferramentas de build
-        shell: pwsh
-        run: ./scripts/setup-build-tools.ps1
-
-      - uses: dtolnay/rust-toolchain@stable
-      # Cache só do build de release, separado do CI.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri -> target
-          shared-key: release
-
-      - name: Testes do backend
-        working-directory: src-tauri
-        run: cargo test --locked
-
-      # O beforeBuildCommand (pnpm build) monta o frontend; o Tauri compila em release e gera o instalador NSIS.
-      - name: Instalador
-        env:
-          EPISTULA_GOOGLE_CLIENT_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
-          EPISTULA_GOOGLE_CLIENT_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
-          EPISTULA_MS_CLIENT_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri build --ci --bundles nsis
-
-      # O job Linux roda antes e deixa o AppImage, o .deb e a assinatura do AppImage.
-      - name: Pacotes Linux
-        uses: actions/download-artifact@v4
-        with:
-          name: epistula-linux-${{ steps.version.outputs.version }}
-          path: out/
-
-      - name: SHA-256, notas e latest.json
-        id: files
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter "*_${env:VERSION}_x64-setup.exe" | Select-Object -First 1
-          if (-not $exe) { throw 'Instalador não encontrado em src-tauri/target/release/bundle/nsis' }
-          # O nome do arquivo segue o nome do produto (tauri.conf.json), como o do Tauri.
-          $product = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).productName
-          $name = "${product}_${env:VERSION}_x64-setup.exe"
-          New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item $exe.FullName "out/$name"
-          # Assinatura da atualização automática (createUpdaterArtifacts): o .sig ao lado do instalador.
-          $sig = Get-Content "$($exe.FullName).sig" -Raw
-          if (-not $sig) { throw 'Assinatura do instalador (.sig) não encontrada: confira os segredos TAURI_SIGNING_*' }
-          Set-Content -NoNewline -Encoding ascii "out/$name.sig" $sig.Trim()
-          $hash = (Get-FileHash "out/$name" -Algorithm SHA256).Hash.ToLower()
-          "$hash  $name" | Set-Content -NoNewline -Encoding ascii "out/$name.sha256"
-
-          # Pacotes Linux que o job anterior deixou em out/.
-          $appImageName = "${product}_${env:VERSION}_amd64.AppImage"
-          $debName = "${product}_${env:VERSION}_amd64.deb"
-          if (-not (Test-Path "out/$appImageName") -or -not (Test-Path "out/$debName")) { throw 'Pacotes Linux não encontrados em out/' }
-          $appImageSig = Get-Content "out/$appImageName.sig" -Raw
-          $appImageHash = (Get-FileHash "out/$appImageName" -Algorithm SHA256).Hash.ToLower()
-          $debHash = (Get-FileHash "out/$debName" -Algorithm SHA256).Hash.ToLower()
-
-          # Notas: os links dos três pacotes, a seção da versão no CHANGELOG.md (sem o título) e os SHA-256.
-          $text = Get-Content CHANGELOG.md -Raw
-          $start = [regex]::Match($text, "(?m)^## \[$([regex]::Escape($env:VERSION))\].*$")
-          $rest = $text.Substring($start.Index + $start.Length)
-          $next = [regex]::Match($rest, '(?m)^## \[')
-          $section = if ($next.Success) { $rest.Substring(0, $next.Index) } else { $rest }
-          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION"
-          $url = "$base/$name"
-          $appImageUrl = "$base/$appImageName"
-          $debUrl = "$base/$debName"
-          $download = "**[Download for Windows ($name)]($url)** (64-bit, unsigned: see notices below)`n`n"
-          $download += "**[Download for Linux (AppImage)]($appImageUrl)** (auto-updates)`n`n"
-          $download += "**[Download for Linux (Debian/Ubuntu, .deb)]($debUrl)** (updated via package manager)`n`n"
-          $verify = "### Verify the download`n`nSHA-256 checksums:`n`n``````text`n$hash  $name`n$appImageHash  $appImageName`n$debHash  $debName`n```````n`nIn PowerShell: ``(Get-FileHash .\$name).Hash``"
-          $notes = $download + $section.Trim() + "`n`n" + $verify
-          Set-Content -Encoding utf8 out/notes.md $notes
-
-          # latest.json: o que o app instalado consulta em releases/latest/download/latest.json. Só vale depois
-          # de a release ser publicada (rascunho não é "latest"). O Linux usa o AppImage; o .deb não se atualiza sozinho.
-          $latest = [ordered]@{
-            version  = $env:VERSION
-            notes    = $section.Trim()
-            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-            platforms = [ordered]@{
-              "windows-x86_64" = [ordered]@{ signature = $sig.Trim(); url = $url }
-              "linux-x86_64"   = [ordered]@{ signature = $appImageSig.Trim(); url = $appImageUrl }
-            }
-          }
-          $latest | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM out/latest.json
-          "name=$name" >> $env:GITHUB_OUTPUT
-          Write-Host "$name  $hash"
-          Write-Host "$appImageName  $appImageHash"
-          Write-Host "$debName  $debHash"
-
-      - name: Artefato do ensaio
-        if: env.DRY_RUN == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: epistula-${{ steps.version.outputs.version }}-windows-linux
-          path: out/
-          retention-days: 7
-
-      - name: Release (rascunho)
-        if: env.DRY_RUN != 'true'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          $assets = Get-ChildItem out -File | Where-Object { $_.Name -notin @("notes.md", "latest.json") } | ForEach-Object { $_.FullName }
-          gh release create "v$env:VERSION" @assets "out/latest.json" `
-            --draft --verify-tag --title "EpistulaMail $env:VERSION" --notes-file out/notes.md
+  publish:
+    name: Publicar rascunho da release
+    needs: [validate, linux, windows]
+    uses: ./.github/workflows/release-publish.yml
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      dry_run: ${{ needs.validate.outputs.dry_run == 'true' }}

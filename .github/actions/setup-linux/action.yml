@@ -1,0 +1,45 @@
+name: Setup Linux
+description: Instala dependências de sistema do Tauri no Linux, toolchain Rust e cache compartilhado.
+
+inputs:
+  components:
+    description: Componentes extras do rustup (ex. clippy)
+    required: false
+    default: ""
+  save-cache:
+    description: Salvar cache do Cargo ao fim do job
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # Tauri, GTK/WebKit, AppIndicator e os dois cofres: o Secret Service do keyring usa libdbus.
+    - name: Dependências do sistema
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          libwebkit2gtk-4.1-dev \
+          libayatana-appindicator3-dev \
+          librsvg2-dev \
+          libdbus-1-dev \
+          libxdo-dev \
+          libssl-dev \
+          build-essential \
+          pkg-config \
+          perl \
+          curl \
+          wget \
+          file
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: ${{ inputs.components }}
+
+    # Chave compartilhada entre CI (main) e releases: tags só leem cache da branch padrão.
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: src-tauri -> target
+        shared-key: rust-linux
+        save-if: ${{ inputs.save-cache }}

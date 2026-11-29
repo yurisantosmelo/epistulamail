@@ -1,0 +1,93 @@
+# Job reutilizável de build e empacotamento Linux (AppImage e .deb), chamado por release.yml.
+name: Release Linux
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      save_cache:
+        type: boolean
+        required: false
+        default: false
+    secrets:
+      EPISTULA_GOOGLE_CLIENT_ID:
+        required: true
+      EPISTULA_GOOGLE_CLIENT_SECRET:
+        required: true
+      EPISTULA_MS_CLIENT_ID:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: AppImage e .deb
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-frontend
+      - uses: ./.github/actions/setup-linux
+        with:
+          save-cache: ${{ inputs.save_cache && 'true' || 'false' }}
+
+      # Gera dist/ antes do cargo test --release (o macro tauri::generate_context! exige dist/ em release).
+      - name: Build do frontend
+        run: pnpm build
+
+      # Roda em --release para reaproveitar as dependências compiladas no passo de pacotes.
+      - name: Testes do backend (release)
+        working-directory: src-tauri
+        env:
+          EPISTULA_GOOGLE_CLIENT_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
+          EPISTULA_GOOGLE_CLIENT_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
+          EPISTULA_MS_CLIENT_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
+        run: cargo test --release --locked
+
+      - name: Pacotes
+        env:
+          EPISTULA_GOOGLE_CLIENT_ID: ${{ secrets.EPISTULA_GOOGLE_CLIENT_ID }}
+          EPISTULA_GOOGLE_CLIENT_SECRET: ${{ secrets.EPISTULA_GOOGLE_CLIENT_SECRET }}
+          EPISTULA_MS_CLIENT_ID: ${{ secrets.EPISTULA_MS_CLIENT_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --ci --bundles appimage,deb
+
+      - name: Artefatos Linux
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p out-linux
+          appimage=$(find src-tauri/target/release/bundle/appimage -name '*.AppImage' -print -quit)
+          deb=$(find src-tauri/target/release/bundle/deb -name '*.deb' -print -quit)
+          if [[ -z "$appimage" || -z "$deb" ]]; then
+            echo "AppImage ou .deb não encontrados em src-tauri/target/release/bundle"
+            exit 1
+          fi
+          if [[ ! -f "$appimage.sig" ]]; then
+            echo "Assinatura do AppImage não encontrada: confira os segredos TAURI_SIGNING_*"
+            exit 1
+          fi
+          product=$(grep -m1 '"productName"' src-tauri/tauri.conf.json | sed 's/.*"productName": "\([^"]*\)".*/\1/')
+          apname="${product}_${VERSION}_amd64.AppImage"
+          debname="${product}_${VERSION}_amd64.deb"
+          cp "$appimage" "out-linux/$apname"
+          cp "$appimage.sig" "out-linux/$apname.sig"
+          cp "$deb" "out-linux/$debname"
+          (cd out-linux && sha256sum "$apname" > "$apname.sha256" && sha256sum "$debname" > "$debname.sha256")
+
+      - name: Subir artefatos Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: epistula-linux-${{ inputs.version }}
+          path: out-linux/
+          retention-days: 7

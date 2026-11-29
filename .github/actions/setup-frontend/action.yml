@@ -1,0 +1,16 @@
+name: Setup Frontend
+description: Instala pnpm e Node 24 com cache e dependências congeladas do frontend.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 10
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+    - name: Instalar dependências JS
+      shell: bash
+      run: pnpm install --frozen-lockfile
