@@ -20,6 +20,7 @@ use rand::RngCore;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::e2ee::{self, openpgp, pgp_mime, pgp_store, smime, smime_mime};
 use crate::error::AppError;
 use crate::imap_client;
 use crate::mail_config::{AuthMethod, Endpoint, Security};
@@ -64,12 +65,12 @@ pub struct Crypto {
     pub encrypt: bool,
     pub sign: bool,
     /// Minha chave e as dos destinatários; só quando cifra ou assina com OpenPGP.
-    pub keys: Option<crate::e2ee::SendKeys>,
+    pub keys: Option<e2ee::SendKeys>,
     /// Meu certificado e os dos destinatários; só quando cifra ou assina com S/MIME.
-    pub smime: Option<crate::e2ee::SmimeKeys>,
+    pub smime: Option<e2ee::SmimeKeys>,
     /// Minha chave pública (binária), para o Autocrypt e o anexo.
     pub own_public: Option<Vec<u8>>,
-    pub settings: crate::pgp_store::CryptoSettings,
+    pub settings: pgp_store::CryptoSettings,
 }
 
 #[derive(Clone, Serialize)]
@@ -226,11 +227,11 @@ pub fn build_with(from: Mailbox, outgoing: &Outgoing, original: Option<&[u8]>, c
     // S/MIME mantém o assunto: Outlook e Apple Mail não leem o assunto protegido (D2 da US14).
     let hide_subject = encrypting && crypto.is_some_and(|c| c.settings.encrypt_subject && c.smime.is_none());
     let from_address = from.email.to_string();
-    let outer_subject = if hide_subject { crate::pgp_mime::HIDDEN_SUBJECT.to_owned() } else { outgoing.subject.clone() };
+    let outer_subject = if hide_subject { pgp_mime::HIDDEN_SUBJECT.to_owned() } else { outgoing.subject.clone() };
     let mut builder = Message::builder().message_id(Some(new_message_id(&from))).from(from).subject(outer_subject).date_now();
     if let Some(c) = crypto {
         if let (true, Some(public)) = (c.settings.autocrypt, &c.own_public) {
-            builder = builder.raw_header(crate::pgp_mime::autocrypt_header(&from_address, public));
+            builder = builder.raw_header(pgp_mime::autocrypt_header(&from_address, public));
         }
     }
     for m in &outgoing.to {
@@ -273,29 +274,29 @@ pub fn build_with(from: Mailbox, outgoing: &Outgoing, original: Option<&[u8]>, c
     // Assinada com OpenPGP: a minha chave pública vai junto, para responderem cifrado (US13, CA1).
     if let Some(c) = crypto {
         if let (true, true, Some(keys)) = (c.encrypt || c.sign, c.settings.attach_key, &c.keys) {
-            let public = crate::openpgp::armored_public(&keys.mine.to_public_key())?;
-            let id = crate::openpgp::info(&keys.mine.to_public_key()).fingerprint;
+            let public = openpgp::armored_public(&keys.mine.to_public_key())?;
+            let id = openpgp::info(&keys.mine.to_public_key()).fingerprint;
             let name = format!("OpenPGP_0x{}.asc", &id[id.len().saturating_sub(16)..]);
             parts.push(Attachment::new(name).body(public, ContentType::parse("application/pgp-keys").expect("tipo fixo")));
         }
     }
     let inner = if parts.is_empty() {
-        crate::pgp_mime::Inner::Single(text)
+        pgp_mime::Inner::Single(text)
     } else {
         let mut mixed = MultiPart::mixed().singlepart(text);
         for p in parts {
             mixed = mixed.singlepart(p);
         }
-        crate::pgp_mime::Inner::Multi(mixed)
+        pgp_mime::Inner::Multi(mixed)
     };
     if let Some((c, keys)) = crypto.and_then(|c| c.smime.as_ref().map(|k| (c, k))) {
         // Assinada sempre que cifrada; cifrar envolve a parte já assinada (RFC 8551, seção 3.7).
-        let signed = crate::pgp_mime::canonical(&inner.formatted());
-        let signature = crate::smime::sign_detached(&signed, &keys.cert, &keys.key, &keys.chain)?;
-        let entity = crate::smime_mime::signed_entity(&signed, &signature);
+        let signed = pgp_mime::canonical(&inner.formatted());
+        let signature = smime::sign_detached(&signed, &keys.cert, &keys.key, &keys.chain)?;
+        let entity = smime_mime::signed_entity(&signed, &signature);
         let result = if c.encrypt {
-            let der = crate::smime::encrypt(&entity.bytes(), &keys.recipients)?;
-            let (content_type, body, [(name, value)]) = crate::smime_mime::enveloped_entity(&der);
+            let der = smime::encrypt(&entity.bytes(), &keys.recipients)?;
+            let (content_type, body, [(name, value)]) = smime_mime::enveloped_entity(&der);
             builder.header(content_type).raw_header(lettre::message::header::HeaderValue::new(lettre::message::header::HeaderName::new_from_ascii_str(name), value.to_owned())).body(body)
         } else {
             let (content_type, body) = entity.into_lettre();
@@ -310,20 +311,20 @@ pub fn build_with(from: Mailbox, outgoing: &Outgoing, original: Option<&[u8]>, c
         Some((c, keys)) if c.encrypt => {
             let mut body = inner.formatted();
             if hide_subject {
-                body = crate::pgp_mime::protect_subject(&body, &outgoing.subject);
+                body = pgp_mime::protect_subject(&body, &outgoing.subject);
             }
-            let cipher = crate::openpgp::encrypt(&body, &keys.recipients, Some(&keys.mine))?;
-            builder.multipart(crate::pgp_mime::encrypted_body(cipher))
+            let cipher = openpgp::encrypt(&body, &keys.recipients, Some(&keys.mine))?;
+            builder.multipart(pgp_mime::encrypted_body(cipher))
         }
         Some((c, keys)) if c.sign => {
-            let signed = crate::pgp_mime::canonical(&inner.formatted());
-            let signature = crate::openpgp::sign_detached(&signed, &keys.mine)?;
-            let (content_type, body) = crate::pgp_mime::signed_body(&signed, &signature);
+            let signed = pgp_mime::canonical(&inner.formatted());
+            let signature = openpgp::sign_detached(&signed, &keys.mine)?;
+            let (content_type, body) = pgp_mime::signed_body(&signed, &signature);
             builder.header(content_type).body(body)
         }
         _ => match inner {
-            crate::pgp_mime::Inner::Single(p) => builder.singlepart(p),
-            crate::pgp_mime::Inner::Multi(p) => builder.multipart(p),
+            pgp_mime::Inner::Single(p) => builder.singlepart(p),
+            pgp_mime::Inner::Multi(p) => builder.multipart(p),
         },
     };
     result.map_err(|e| {
@@ -336,17 +337,17 @@ pub fn build_with(from: Mailbox, outgoing: &Outgoing, original: Option<&[u8]>, c
 /// antes de qualquer coisa sair (US13, regra 3).
 async fn load_crypto(state: &AppState, outgoing: &Outgoing) -> Result<Crypto, AppError> {
     let (id, encrypt, sign, smime) = (outgoing.account_id.clone(), outgoing.encrypt, outgoing.sign, outgoing.smime);
-    let roots = crate::smime::system_roots();
+    let roots = smime::system_roots();
     let recipients: Vec<String> = outgoing.to.iter().chain(&outgoing.cc).chain(&outgoing.bcc).map(|m| m.email.to_string().to_lowercase()).collect();
     let loaded = state
         .db
         .call(move |c| {
-            let settings = crate::pgp_store::crypto_settings(c, &id)?;
+            let settings = pgp_store::crypto_settings(c, &id)?;
             let wants = encrypt || sign;
-            let keys = if wants && !smime { Some(crate::e2ee::send_keys(c, &id, &recipients, encrypt)?) } else { None };
-            let certs = if wants && smime { Some(crate::e2ee::smime_keys(c, &id, &recipients, encrypt, roots)?) } else { None };
+            let keys = if wants && !smime { Some(e2ee::send_keys(c, &id, &recipients, encrypt)?) } else { None };
+            let certs = if wants && smime { Some(e2ee::smime_keys(c, &id, &recipients, encrypt, roots)?) } else { None };
             let own_public = match &settings.pgp_key {
-                Some(fp) => crate::pgp_store::public_key(c, fp)?,
+                Some(fp) => pgp_store::public_key(c, fp)?,
                 None => None,
             };
             Ok((settings, keys, certs, own_public))
@@ -536,13 +537,19 @@ x";
         assert!(!text.contains("disposition-notification"), "{text}");
         assert!(!text.contains("rastreio@lumen.com.br"));
         // Nenhum módulo do app monta uma confirmação de leitura (o relatório da RFC 8098).
-        let report = ["multipart", "/report"].concat();
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            let source = std::fs::read_to_string(&path).unwrap().to_ascii_lowercase();
-            assert!(!source.contains(&report), "{} monta {report}", path.display());
+        fn check_dir(dir: &std::path::Path, report: &str) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    check_dir(&path, report);
+                } else if path.extension().is_some_and(|e| e == "rs") {
+                    let source = std::fs::read_to_string(&path).unwrap().to_ascii_lowercase();
+                    assert!(!source.contains(report), "{} monta {report}", path.display());
+                }
+            }
         }
+        let report = ["multipart", "/report"].concat();
+        check_dir(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src")), &report);
     }
 
     #[test]
@@ -552,14 +559,14 @@ x";
     }
     #[test]
     fn smime_message_is_signed_inside_the_envelope_and_keeps_the_subject() {
-        use crate::smime::tests::{person, test_ca};
-        use crate::smime::{self, CertKind, Checked};
-        use crate::smime_mime::{self, Found};
+        use crate::e2ee::smime::tests::{person, test_ca};
+        use crate::e2ee::smime::{CertKind, Checked};
+        use crate::e2ee::smime_mime::Found;
         let (ca, ca_key) = test_ca();
         let (me, my_key) = person("eu@x.com", CertKind::Rsa3072, &ca, &ca_key);
         let (ana, ana_key) = person("ana@lumen.com.br", CertKind::P256, &ca, &ca_key);
-        let keys = crate::e2ee::SmimeKeys { cert: me.clone(), key: my_key, chain: vec![ca.clone()], recipients: vec![ana.clone(), me.clone()] };
-        let crypto = Crypto { encrypt: true, sign: true, keys: None, smime: Some(keys), own_public: None, settings: crate::pgp_store::CryptoSettings::default() };
+        let keys = e2ee::SmimeKeys { cert: me.clone(), key: my_key, chain: vec![ca.clone()], recipients: vec![ana.clone(), me.clone()] };
+        let crypto = Crypto { encrypt: true, sign: true, keys: None, smime: Some(keys), own_public: None, settings: pgp_store::CryptoSettings::default() };
         let from = Mailbox::new(None, "eu@x.com".parse().unwrap());
         let raw = build_with(from, &outgoing(DraftKind::New), None, Some(&crypto)).unwrap().formatted();
         let text = String::from_utf8_lossy(&raw);
@@ -574,14 +581,14 @@ x";
 
     fn pgp_crypto(encrypt: bool, me: &pgp::composed::SignedSecretKey, ana: &pgp::composed::SignedPublicKey) -> Crypto {
         let recipients = if encrypt { vec![ana.clone(), me.to_public_key()] } else { Vec::new() };
-        let settings = crate::pgp_store::CryptoSettings { attach_key: true, autocrypt: true, encrypt_subject: true, ..Default::default() };
-        let own_public = Some(crate::openpgp::public_bytes(&me.to_public_key()).unwrap());
-        Crypto { encrypt, sign: true, keys: Some(crate::e2ee::SendKeys { mine: me.clone(), recipients }), smime: None, own_public, settings }
+        let settings = pgp_store::CryptoSettings { attach_key: true, autocrypt: true, encrypt_subject: true, ..Default::default() };
+        let own_public = Some(openpgp::public_bytes(&me.to_public_key()).unwrap());
+        Crypto { encrypt, sign: true, keys: Some(e2ee::SendKeys { mine: me.clone(), recipients }), smime: None, own_public, settings }
     }
 
     #[test]
     fn openpgp_message_hides_subject_and_reads_back_with_the_attached_key() {
-        use crate::openpgp::{self, KeyKind, Verification};
+        use crate::e2ee::openpgp::{KeyKind, Verification};
         let me = openpgp::generate(KeyKind::Curve25519, "Eu", "eu@x.com").unwrap();
         let ana = openpgp::generate(KeyKind::Curve25519, "Ana", "ana@lumen.com.br").unwrap();
         let from = Mailbox::new(None, "eu@x.com".parse().unwrap());
@@ -592,11 +599,11 @@ x";
         assert!(text.contains("multipart/encrypted") && text.contains("Subject: ..."), "{text}");
         assert!(!text.contains("Contrato") && !text.contains("Revis") && !text.contains("OpenPGP_0x"), "assunto, corpo e anexo vão cifrados");
         // De fora, só a chave do Autocrypt; o anexo com a chave está dentro da parte cifrada.
-        assert_eq!(crate::e2ee::incoming_keys(&raw, "eu@x.com").iter().map(|(_, o)| *o).collect::<Vec<_>>(), ["autocrypt"]);
+        assert_eq!(e2ee::incoming_keys(&raw, "eu@x.com").iter().map(|(_, o)| *o).collect::<Vec<_>>(), ["autocrypt"]);
 
         // Ana lê sem conhecer a minha chave: a assinatura confere com a chave anexada, que ela guarda.
-        let found = crate::pgp_mime::find(&raw);
-        let (opened, inside) = crate::e2ee::read_pgp(raw.clone(), "eu@x.com", found.clone(), &[], std::slice::from_ref(&ana));
+        let found = pgp_mime::find(&raw);
+        let (opened, inside) = e2ee::read_pgp(raw.clone(), "eu@x.com", found.clone(), &[], std::slice::from_ref(&ana));
         let sec = opened.security.unwrap();
         assert!(sec.encrypted && sec.decrypted);
         let fp = openpgp::info(&me.to_public_key()).fingerprint;
@@ -609,18 +616,18 @@ x";
         assert_eq!(parsed.from().and_then(|f| f.first()).and_then(|a| a.address()), Some("eu@x.com"));
 
         // A minha cópia em Enviados abre com a minha chave; quem não está entre os destinatários não abre.
-        assert!(crate::e2ee::read_pgp(raw.clone(), "eu@x.com", found.clone(), &[], std::slice::from_ref(&me)).0.security.unwrap().decrypted);
+        assert!(e2ee::read_pgp(raw.clone(), "eu@x.com", found.clone(), &[], std::slice::from_ref(&me)).0.security.unwrap().decrypted);
         let other = openpgp::generate(KeyKind::Curve25519, "Outro", "outro@x.com").unwrap();
-        let (closed, inside) = crate::e2ee::read_pgp(raw.clone(), "eu@x.com", found.clone(), &[], &[other]);
+        let (closed, inside) = e2ee::read_pgp(raw.clone(), "eu@x.com", found.clone(), &[], &[other]);
         assert!(!closed.security.unwrap().decrypted && inside.is_empty());
         // A chave anexada de outra pessoa não vale para quem diz ser o remetente.
-        let (_, inside) = crate::e2ee::read_pgp(raw, "golpe@x.com", found, &[], std::slice::from_ref(&ana));
+        let (_, inside) = e2ee::read_pgp(raw, "golpe@x.com", found, &[], std::slice::from_ref(&ana));
         assert!(inside.is_empty());
     }
 
     #[test]
     fn openpgp_signed_message_keeps_accents_and_verifies_after_sending() {
-        use crate::openpgp::{self, KeyKind, Verification};
+        use crate::e2ee::openpgp::{KeyKind, Verification};
         let me = openpgp::generate(KeyKind::Curve25519, "Eu", "eu@x.com").unwrap();
         let ana = openpgp::generate(KeyKind::Curve25519, "Ana", "ana@lumen.com.br").unwrap().to_public_key();
         let from = Mailbox::new(None, "eu@x.com".parse().unwrap());
@@ -631,16 +638,16 @@ x";
         let text = String::from_utf8_lossy(&raw);
         assert!(text.contains("multipart/signed") && text.contains("Subject: Re: Contrato"), "só assinada, o assunto fica");
         assert!(text.contains("OpenPGP_0x"), "a minha chave vai anexada");
-        let found = crate::pgp_mime::find(&raw);
-        let (opened, _) = crate::e2ee::read_pgp(raw.clone(), "eu@x.com", found, &[me.to_public_key()], &[]);
+        let found = pgp_mime::find(&raw);
+        let (opened, _) = e2ee::read_pgp(raw.clone(), "eu@x.com", found, &[me.to_public_key()], &[]);
         let sec = opened.security.unwrap();
         assert!(!sec.encrypted);
         assert!(matches!(sec.signature, Verification::Good { .. }), "{:?}", sec.signature);
         let parsed = MessageParser::default().parse(&opened.raw).unwrap();
         assert!(parsed.body_text(0).is_some_and(|t| t.contains("Ação: revisão até sexta — às 10h.")));
         // Sem a chave, assinatura de chave desconhecida; e a anexada chega de fora.
-        let (unknown, _) = crate::e2ee::read_pgp(raw.clone(), "eu@x.com", crate::pgp_mime::find(&raw), &[], &[]);
+        let (unknown, _) = e2ee::read_pgp(raw.clone(), "eu@x.com", pgp_mime::find(&raw), &[], &[]);
         assert!(matches!(unknown.security.unwrap().signature, Verification::UnknownKey { .. }));
-        assert!(crate::e2ee::incoming_keys(&raw, "eu@x.com").iter().any(|(_, o)| *o == "attachment"));
+        assert!(e2ee::incoming_keys(&raw, "eu@x.com").iter().any(|(_, o)| *o == "attachment"));
     }
 }

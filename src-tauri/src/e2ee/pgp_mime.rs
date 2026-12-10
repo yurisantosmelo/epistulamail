@@ -227,7 +227,7 @@ pub fn rebuild(outer: &[u8], inner: &[u8]) -> Result<Vec<u8>, AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::openpgp::{self, KeyKind, Verification};
+    use super::super::openpgp::{self, KeyKind, Verification};
 
     fn inner() -> Inner {
         Inner::Single(SinglePart::plain(String::from("Olá, Ana.\nLinha dois.")))

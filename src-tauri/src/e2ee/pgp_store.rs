@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::db::sql_error;
 use crate::error::AppError;
-use crate::openpgp::KeyInfo;
+use super::openpgp::KeyInfo;
 use crate::store::now;
 
 /// Aceitação da chave de um contato (CA3, no modelo do Thunderbird).
@@ -249,7 +249,7 @@ pub fn set_crypto_settings(conn: &Connection, account_id: &str, settings: &Crypt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::openpgp::{self, KeyKind};
+    use super::super::openpgp::{self, KeyKind};
     use crate::store::tests::{account, test_db};
 
     #[test]

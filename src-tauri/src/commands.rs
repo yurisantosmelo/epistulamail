@@ -18,7 +18,7 @@ use crate::compose::{self, Template};
 use crate::mailbox::{self, Role};
 use crate::store::{self, Account, AccountStatus, Draft, DraftContent, DraftKind, FolderRow, Followup, FollowupChange};
 use crate::links;
-use crate::{openpgp, pgp_store};
+use crate::e2ee::{self, key_lookup, openpgp, pgp_store, smime, smime_store};
 use crate::{rule_runner, rules};
 use crate::privacy::{self, LockStatus};
 use crate::secrets;
@@ -688,7 +688,7 @@ async fn get_message_graph(
 
 /// Monta a mensagem exibida, decifrando e verificando o OpenPGP quando houver (US13, CA7).
 async fn view_of(state: &AppState, raw: &[u8], id: String, flags: MessageFlags, internal_date: Option<String>, allow_remote_images: bool) -> MessageView {
-    let opened = crate::e2ee::open(state, raw.to_vec()).await;
+    let opened = e2ee::open(state, raw.to_vec()).await;
     let shown = if opened.raw.is_empty() { raw } else { &opened.raw };
     let mut view = message::build_view(shown, id, flags, internal_date, allow_remote_images);
     if let Some(subject) = opened.subject {
@@ -1178,7 +1178,7 @@ pub async fn import_pgp_keys(state: State<'_, AppState>, data: String, binary: b
     }
     let bytes = if binary { base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| AppError::InvalidInput)? } else { data.into_bytes() };
     let passphrase = passphrase.map(zeroize::Zeroizing::new);
-    let rows = state.db.call(move |c| crate::e2ee::import(c, &bytes, passphrase.as_deref().map(String::as_str))).await?;
+    let rows = state.db.call(move |c| e2ee::import(c, &bytes, passphrase.as_deref().map(String::as_str))).await?;
     tracing::info!(count = rows.len(), "chaves OpenPGP importadas");
     Ok(rows)
 }
@@ -1246,27 +1246,27 @@ pub async fn set_crypto_settings(state: State<'_, AppState>, account_id: String,
 
 /// Quais destinatários têm chave aceita (CA6), para o cadeado de cada um no composer.
 #[tauri::command]
-pub async fn recipients_key_status(state: State<'_, AppState>, addresses: Vec<String>) -> Result<Vec<crate::e2ee::RecipientKey>, AppError> {
+pub async fn recipients_key_status(state: State<'_, AppState>, addresses: Vec<String>) -> Result<Vec<e2ee::RecipientKey>, AppError> {
     if addresses.len() > 100 {
         return Err(AppError::InvalidInput);
     }
     let addresses: Vec<String> = addresses.into_iter().map(|a| a.trim().to_lowercase()).collect();
-    let roots = crate::smime::system_roots();
-    state.db.call(move |c| crate::e2ee::recipient_status(c, &addresses, roots)).await
+    let roots = smime::system_roots();
+    state.db.call(move |c| e2ee::recipient_status(c, &addresses, roots)).await
 }
 
 // ---------------------------------------------------------------- S/MIME (US14)
 
 #[tauri::command]
-pub async fn list_smime_certs(state: State<'_, AppState>) -> Result<Vec<crate::smime_store::SmimeCertRow>, AppError> {
-    let roots = crate::smime::system_roots();
-    let stored = state.db.call(|c| crate::smime_store::list_certs(c)).await?;
+pub async fn list_smime_certs(state: State<'_, AppState>) -> Result<Vec<smime_store::SmimeCertRow>, AppError> {
+    let roots = smime::system_roots();
+    let stored = state.db.call(|c| smime_store::list_certs(c)).await?;
     tokio::task::spawn_blocking(move || stored.iter().map(|s| s.row(roots)).collect()).await.map_err(|_| AppError::Storage)
 }
 
 #[tauri::command]
-pub async fn list_smime_requests(state: State<'_, AppState>) -> Result<Vec<crate::smime_store::SmimeRequestRow>, AppError> {
-    state.db.call(|c| crate::smime_store::list_requests(c)).await
+pub async fn list_smime_requests(state: State<'_, AppState>) -> Result<Vec<smime_store::SmimeRequestRow>, AppError> {
+    state.db.call(|c| smime_store::list_requests(c)).await
 }
 
 /// Gera o par de chaves e o CSR para o e-mail da conta (CA1). O pedido fica aguardando o certificado.
@@ -1274,11 +1274,11 @@ pub async fn list_smime_requests(state: State<'_, AppState>) -> Result<Vec<crate
 pub async fn create_smime_request(
     state: State<'_, AppState>,
     account_id: String,
-    kind: crate::smime::CertKind,
+    kind: smime::CertKind,
     name: String,
     organization: Option<String>,
     country: Option<String>,
-) -> Result<crate::smime_store::SmimeRequestRow, AppError> {
+) -> Result<smime_store::SmimeRequestRow, AppError> {
     let id = self::account_id(&account_id)?;
     let lookup = id.clone();
     let account = state.db.call(move |c| store::require_account(c, &lookup)).await?;
@@ -1288,14 +1288,14 @@ pub async fn create_smime_request(
     let (n, o, k, e) = (name.clone(), organization.clone(), country.clone(), email.clone());
     // RSA 3072 leva alguns segundos: fora das threads do runtime.
     let request = tokio::task::spawn_blocking(move || {
-        crate::smime::generate_request(kind, &crate::smime::Subject { name: &n, email: &e, organization: o.as_deref(), country: k.as_deref() })
+        smime::generate_request(kind, &smime::Subject { name: &n, email: &e, organization: o.as_deref(), country: k.as_deref() })
     })
     .await
     .map_err(|_| AppError::Storage)??;
     let row = state
         .db
         .call(move |c| {
-            let new = crate::smime_store::NewRequest {
+            let new = smime_store::NewRequest {
                 account_id: &id,
                 email: &email,
                 name: &name,
@@ -1303,7 +1303,7 @@ pub async fn create_smime_request(
                 country: country.as_deref(),
                 algorithm: kind.label(),
             };
-            crate::smime_store::insert_request(c, &new, &request)
+            smime_store::insert_request(c, &new, &request)
         })
         .await?;
     tracing::info!(kind = ?kind, "pedido de certificado S/MIME criado");
@@ -1312,14 +1312,14 @@ pub async fn create_smime_request(
 
 #[tauri::command]
 pub async fn delete_smime_request(state: State<'_, AppState>, id: i64) -> Result<(), AppError> {
-    state.db.call(move |c| crate::smime_store::delete_request(c, id)).await
+    state.db.call(move |c| smime_store::delete_request(c, id)).await
 }
 
 /// Importa certificados (texto PEM, ou o arquivo binário em base64): o emitido para um pedido, um
 /// PKCS#12 com a senha ou o certificado de um contato. O meu passa a ser o da conta do mesmo e-mail que
 /// ainda não tiver um.
 #[tauri::command]
-pub async fn import_smime(state: State<'_, AppState>, data: String, binary: bool, password: Option<String>) -> Result<Vec<crate::smime_store::SmimeCertRow>, AppError> {
+pub async fn import_smime(state: State<'_, AppState>, data: String, binary: bool, password: Option<String>) -> Result<Vec<smime_store::SmimeCertRow>, AppError> {
     use base64::Engine;
     if data.len() > 4 * 1024 * 1024 {
         return Err(AppError::InvalidInput);
@@ -1329,13 +1329,13 @@ pub async fn import_smime(state: State<'_, AppState>, data: String, binary: bool
     let stored = state
         .db
         .call(move |c| {
-            let stored = crate::e2ee::import_smime(c, &bytes, password.as_deref().map(String::as_str))?;
+            let stored = e2ee::import_smime(c, &bytes, password.as_deref().map(String::as_str))?;
             for s in stored.iter().filter(|s| s.private_key.is_some()) {
-                let emails = crate::smime::emails(&s.cert);
+                let emails = smime::emails(&s.cert);
                 for account in store::list_accounts(c)? {
                     let settings = pgp_store::crypto_settings(c, &account.id)?;
                     if settings.smime_cert.is_none() && emails.contains(&account.email.trim().to_lowercase()) {
-                        let fp = crate::smime::fingerprint(&s.cert);
+                        let fp = smime::fingerprint(&s.cert);
                         pgp_store::set_crypto_settings(c, &account.id, &pgp_store::CryptoSettings { smime_cert: Some(fp), ..settings })?;
                     }
                 }
@@ -1344,7 +1344,7 @@ pub async fn import_smime(state: State<'_, AppState>, data: String, binary: bool
         })
         .await?;
     tracing::info!(count = stored.len(), "certificados S/MIME importados");
-    let roots = crate::smime::system_roots();
+    let roots = smime::system_roots();
     Ok(stored.iter().map(|s| s.row(roots)).collect())
 }
 
@@ -1352,8 +1352,8 @@ pub async fn import_smime(state: State<'_, AppState>, data: String, binary: bool
 #[tauri::command]
 pub async fn export_smime_cert(state: State<'_, AppState>, fingerprint: String) -> Result<String, AppError> {
     let fp = self::fingerprint(&fingerprint)?;
-    let stored = state.db.call(move |c| crate::smime_store::get_cert(c, &fp)).await?.ok_or(AppError::InvalidId)?;
-    crate::smime::cert_pem(&stored.cert)
+    let stored = state.db.call(move |c| smime_store::get_cert(c, &fp)).await?.ok_or(AppError::InvalidId)?;
+    smime::cert_pem(&stored.cert)
 }
 
 /// Meu certificado com a chave e a cadeia, num PKCS#12 protegido pela senha dada (em base64).
@@ -1362,10 +1362,10 @@ pub async fn export_smime_pkcs12(state: State<'_, AppState>, fingerprint: String
     use base64::Engine;
     let fp = self::fingerprint(&fingerprint)?;
     let password = zeroize::Zeroizing::new(password);
-    let stored = state.db.call(move |c| crate::smime_store::get_cert(c, &fp)).await?.ok_or(AppError::InvalidId)?;
+    let stored = state.db.call(move |c| smime_store::get_cert(c, &fp)).await?.ok_or(AppError::InvalidId)?;
     let der = tokio::task::spawn_blocking(move || {
-        let key = crate::smime::private_key_from_der(stored.private_key.as_ref().ok_or(AppError::InvalidId)?)?;
-        crate::smime::export_pkcs12(&crate::smime::info(&stored.cert).subject, &key, &stored.cert, &stored.chain, &password)
+        let key = smime::private_key_from_der(stored.private_key.as_ref().ok_or(AppError::InvalidId)?)?;
+        smime::export_pkcs12(&smime::info(&stored.cert).subject, &key, &stored.cert, &stored.chain, &password)
     })
     .await
     .map_err(|_| AppError::Storage)??;
@@ -1386,7 +1386,7 @@ pub async fn delete_smime_cert(state: State<'_, AppState>, fingerprint: String) 
                     pgp_store::set_crypto_settings(c, &account.id, &pgp_store::CryptoSettings { smime_cert: None, ..s })?;
                 }
             }
-            crate::smime_store::delete_cert(c, &fp)
+            smime_store::delete_cert(c, &fp)
         })
         .await?;
     tracing::info!("certificado S/MIME excluído");
@@ -1398,7 +1398,7 @@ pub async fn delete_smime_cert(state: State<'_, AppState>, fingerprint: String) 
 #[tauri::command]
 pub async fn search_pgp_key(state: State<'_, AppState>, email: String) -> Result<Vec<pgp_store::PgpKeyRow>, AppError> {
     let email = email.trim().to_lowercase();
-    let Some((bytes, _source)) = crate::key_lookup::search(&state.http, &email).await? else { return Ok(Vec::new()) };
+    let Some((bytes, _source)) = key_lookup::search(&state.http, &email).await? else { return Ok(Vec::new()) };
     let keys = openpgp::parse_keys(&bytes)?;
     state
         .db
@@ -1962,10 +1962,10 @@ pub async fn send_message(app: AppHandle, state: State<'_, AppState>, request: S
     if outgoing.encrypt || outgoing.sign {
         let recipients: Vec<String> = outgoing.to.iter().chain(&outgoing.cc).chain(&outgoing.bcc).map(|m| m.email.to_string().to_lowercase()).collect();
         let (encrypt, smime) = (outgoing.encrypt, outgoing.smime);
-        let roots = crate::smime::system_roots();
+        let roots = smime::system_roots();
         state
             .db
-            .call(move |c| if smime { crate::e2ee::smime_keys(c, &id, &recipients, encrypt, roots).map(|_| ()) } else { crate::e2ee::send_keys(c, &id, &recipients, encrypt).map(|_| ()) })
+            .call(move |c| if smime { e2ee::smime_keys(c, &id, &recipients, encrypt, roots).map(|_| ()) } else { e2ee::send_keys(c, &id, &recipients, encrypt).map(|_| ()) })
             .await?;
     }
     Ok(send::schedule(&app, outgoing))
