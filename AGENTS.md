@@ -12,7 +12,6 @@ EpistulaMail is a desktop email client for Windows 10/11 (Tauri 2 + Rust + React
 | `src-tauri/` | Rust backend: OAuth, IMAP, SMTP, sync, SQLCipher, OpenPGP, S/MIME, rules, search, import | the installer (`release.yml`) |
 | `docs-site/` | User docs, docs.epistulamail.com (Astro Starlight, 5 languages) | Vercel (`docs.yml`) |
 | `docs/` | Architecture and threat model (`arquitetura-e-ameacas.md`) | — |
-| `userstory/` | Only future, unimplemented proposals; delivered behavior is defined by `src/` and `src-tauri/` | — |
 | `CHANGELOG.md` | Keep a Changelog (new entries in English; older entries stay in Portuguese); the release notes come from it | — |
 
 ## Language
@@ -27,8 +26,8 @@ EpistulaMail is a desktop email client for Windows 10/11 (Tauri 2 + Rust + React
 ## Golden rules
 
 1. **Use existing tokens and component styles.** Keep visual changes consistent with `src/styles/tokens.css` and `src/styles/components.css`; always use semantic tokens (`var(--color-text-subtle)`), never raw hex values or `--palette-*` primitives outside `tokens.css`.
-2. **Code first; documentation last.** Do not edit `README.md`, `docs/`, `docs-site/`, `CHANGELOG.md` or held proposals in `userstory/` until the user has tested the local implementation and given an explicit OK. Implement, ask them to test, and wait. If they ask for documentation earlier, confirm. `AGENTS.md` may be corrected when it contradicts the code.
-3. **The code is the source of truth.** Delivered behavior is defined by `src/` and `src-tauri/`; do not create or maintain user stories for work that already exists. `userstory/` is only for future, unimplemented proposals.
+2. **Code first; documentation last.** Do not edit `README.md`, `docs/`, `docs-site/`, or `CHANGELOG.md` until the user has tested the local implementation and given an explicit OK. Implement, ask them to test, and wait. If they ask for documentation earlier, confirm. `AGENTS.md` may be corrected when it contradicts the code.
+3. **The code is the source of truth.** Delivered behavior is defined by `src/` and `src-tauri/`; do not create or maintain user-story files in the repository.
 4. **Never commit secrets.** `.env`, `client_secret_*.json`, signing keys and tokens are gitignored and gitleaks scans the full history in CI. Do not print them, paste them into files, or send them anywhere.
 5. **No user content in logs.** No subject, sender, address, body or account email in `tracing` calls, errors or panics. There is a test that fails if markers leak into logs or into the database file in plain text.
 6. **Nothing third-party at runtime.** No CDN, remote fonts, analytics, cookies or trackers in the app, the site or the docs. Fonts come from `@fontsource` packages; icons from `src/styles/icons.svg`.
@@ -90,11 +89,9 @@ The UI styling targets **WCAG 2.2 AA**, light and dark themes, and lives in `src
 - When a feature ships or changes behavior, update the affected docs pages (all languages), `guia/versoes/historico.mdx` and the Timeline on the home page.
 - Deploy: `docs.yml` on changes to `docs-site/**` or `src/styles/{tokens.css,components.css,icons.svg}`.
 
-## Sources of truth and future proposals
+## Sources of truth
 
-- Delivered behavior is defined by `src/` (TypeScript) and `src-tauri/` (Rust). Do not create or update user stories for work that is already implemented.
-- `userstory/` holds only future, unimplemented proposals (for example POP3 and manual OAuth2); they are plans, not the source of truth. Do not create new delivered-work stories.
-- Do not implement an open decision ("Em aberto") without asking the user.
+- Delivered behavior is defined by `src/` (TypeScript) and `src-tauri/` (Rust). Do not create or maintain user-story files in the repository.
 - Existing `US`/`CA`/`D` references in code are historical; do not add new ones.
 
 ## Releases
