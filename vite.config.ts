@@ -4,34 +4,32 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-const designSystemDir = fileURLToPath(new URL("./design-system/", import.meta.url));
+const stylesDir = fileURLToPath(new URL("./src/styles/", import.meta.url));
 
 /**
- * O sprite de ícones do design system vive embutido em docs.js (decisão L2: não haverá icons.svg).
- * Este plugin extrai o <svg> de lá em tempo de build, para que o app nunca tenha uma cópia
- * própria dos ícones. O build falha se o formato de docs.js mudar e o sprite não for encontrado.
+ * Carrega o sprite SVG de ícones (src/styles/icons.svg) em tempo de build como módulo virtual,
+ * expondo o markup e a lista de nomes de ícones disponíveis.
  */
-function designSystemIcons(): Plugin {
+function appIcons(): Plugin {
   const id = "virtual:ds-icons";
   const resolved = "\0" + id;
-  const source = designSystemDir + "docs.js";
+  const source = stylesDir + "icons.svg";
   return {
-    name: "epistula-ds-icons",
+    name: "epistula-icons",
     resolveId: (request) => (request === id ? resolved : undefined),
     load(request) {
       if (request !== resolved) return;
       this.addWatchFile(source);
-      const match = readFileSync(source, "utf8").match(/insertAdjacentHTML\('afterbegin', ("(?:[^"\\]|\\.)*<symbol(?:[^"\\]|\\.)*")\)/);
-      if (!match) this.error("Sprite de ícones não encontrado em design-system/docs.js");
-      const sprite: string = JSON.parse(match[1]);
+      const sprite = readFileSync(source, "utf8").trim();
       const names = [...sprite.matchAll(/<symbol id="i-([a-z0-9-]+)"/g)].map((m) => m[1]);
+      if (names.length === 0) this.error("Nenhum ícone encontrado em src/styles/icons.svg");
       return `export const sprite = ${JSON.stringify(sprite)};\nexport const iconNames = ${JSON.stringify(names)};`;
     },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), designSystemIcons()],
+  plugins: [react(), appIcons()],
   clearScreen: false,
   server: {
     port: 1420,

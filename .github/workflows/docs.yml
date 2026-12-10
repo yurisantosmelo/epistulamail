@@ -1,6 +1,6 @@
 # Documentação do EpistulaMail (docs-site/, Starlight): build e publicação na Vercel em docs.epistulamail.com. Como o
 # site, publica pela CLI da Vercel com um token, sem ligar o GitHub à Vercel. Push no main publica em produção; pull
-# request publica uma prévia. Roda quando a documentação, as partes do design system que ela copia ou este arquivo mudam.
+# request publica uma prévia. Roda quando a documentação, os estilos/ícones compartilhados que ela copia ou este arquivo mudam.
 # Segredos: VERCEL_TOKEN e VERCEL_ORG_ID (os mesmos do site) e VERCEL_DOCS_PROJECT_ID. Sem eles, só monta.
 name: Docs
 
@@ -9,14 +9,16 @@ on:
     branches: [main]
     paths:
       - "docs-site/**"
-      - "design-system/tokens.css"
-      - "design-system/components.css"
+      - "src/styles/tokens.css"
+      - "src/styles/components.css"
+      - "src/styles/icons.svg"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs-site/**"
-      - "design-system/tokens.css"
-      - "design-system/components.css"
+      - "src/styles/tokens.css"
+      - "src/styles/components.css"
+      - "src/styles/icons.svg"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 

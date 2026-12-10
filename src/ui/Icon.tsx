@@ -1,4 +1,4 @@
-// DS: ícones do sprite de design-system/docs.js (lacuna L2), classes .i de components.css.
+// Ícones do sprite em src/styles/icons.svg, classes .i de src/styles/components.css.
 import { sprite } from "virtual:ds-icons";
 
 export function IconSprite() {

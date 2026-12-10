@@ -13,7 +13,6 @@
    Domínios: cor (por tema) · tipografia · espaço · forma · elevação · layout e densidade · camadas ·
    movimento · foco · opacidade · ícones · breakpoints.
    Temas: claro, escuro (segue o sistema) e alto contraste (prefers-contrast: more).
-   Conferência: pnpm ds:check
    ========================================================================== */
 
 :root {

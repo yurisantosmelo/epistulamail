@@ -1,4 +1,4 @@
-# Site do Epistula (site/): build e publicação na Vercel. Roda só quando o site, as peças do design system que
+# Site do Epistula (site/): build e publicação na Vercel. Roda só quando o site, os estilos/ícones compartilhados que
 # ele usa ou este arquivo mudam. Push no main publica em produção; pull request publica uma prévia. Publicar uma
 # release do app também republica o site, para o botão de download e a versão apontarem para ela.
 # Segredos (Settings → Secrets → Actions): VERCEL_TOKEN, VERCEL_ORG_ID e VERCEL_PROJECT_ID. Sem eles (fork, ou
@@ -10,16 +10,16 @@ on:
     branches: [main]
     paths:
       - "site/**"
-      - "design-system/tokens.css"
-      - "design-system/components.css"
-      - "design-system/docs.js"
+      - "src/styles/tokens.css"
+      - "src/styles/components.css"
+      - "src/styles/icons.svg"
       - ".github/workflows/site.yml"
   pull_request:
     paths:
       - "site/**"
-      - "design-system/tokens.css"
-      - "design-system/components.css"
-      - "design-system/docs.js"
+      - "src/styles/tokens.css"
+      - "src/styles/components.css"
+      - "src/styles/icons.svg"
       - ".github/workflows/site.yml"
   release:
     types: [published]
