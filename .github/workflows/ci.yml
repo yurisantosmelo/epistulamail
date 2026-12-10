@@ -3,13 +3,10 @@
 # Em push para main, também aquece o cache de build release (Linux e Windows) usado pelas tags de release.
 name: CI
 
-# Mudanças só no site (site/) têm o próprio pipeline (site.yml).
 on:
   push:
     branches: [main]
-    paths-ignore: ["site/**", ".github/workflows/site.yml"]
   pull_request:
-    paths-ignore: ["site/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:

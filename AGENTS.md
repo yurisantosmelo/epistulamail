@@ -10,7 +10,6 @@ EpistulaMail is a desktop email client for Windows 10/11 (Tauri 2 + Rust + React
 |---|---|---|
 | `src/` | React 19 + TypeScript interface (Vite), plus styles and SVG icon sprite in `src/styles/` | the installer |
 | `src-tauri/` | Rust backend: OAuth, IMAP, SMTP, sync, SQLCipher, OpenPGP, S/MIME, rules, search, import | the installer (`release.yml`) |
-| `site/` | Public landing page, epistulamail.com (static, no framework) | Vercel (`site.yml`) |
 | `docs-site/` | User docs, docs.epistulamail.com (Astro Starlight, 5 languages) | Vercel (`docs.yml`) |
 | `docs/` | Architecture and threat model (`arquitetura-e-ameacas.md`) | — |
 | `userstory/` | Only future, unimplemented proposals; delivered behavior is defined by `src/` and `src-tauri/` | — |
@@ -43,8 +42,8 @@ The UI styling targets **WCAG 2.2 AA**, light and dark themes, and lives in `src
 
 - `src/styles/tokens.css`: every color, type, space, radius, elevation, layout, motion, focus, opacity, icon-size and breakpoint value, per theme (light, dark, and high contrast via `prefers-contrast: more` / `data-contrast="more"`). **Always use semantic tokens** (`var(--color-text-subtle)`), never raw hex/px/font names or `--palette-*` primitives outside `tokens.css`.
 - `src/styles/components.css`: all component classes (BEM-like: `.btn`, `.btn--primary`, `.thread__subject`, state classes `.is-*`). The block between `/* @docs-site:start */` and `/* @docs-site:end */` is copied inline by `docs-site/`; keep it self-contained and free of class names that collide with Starlight.
-- `src/styles/icons.svg`: SVG icon sprite loaded by Vite (`vite.config.ts`, `virtual:ds-icons`) and copied by `docs-site/scripts/sync-ds.mjs` and `site/build.mjs`.
-- The app loads `tokens.css` and `components.css` directly (`index.html`). The site and docs **copy** them at build time; never edit the copies (`site/dist/`, `docs-site/src/styles/ds-*.css`, `docs-site/public/ds/`, `docs-site/src/generated/`).
+- `src/styles/icons.svg`: SVG icon sprite loaded by Vite (`vite.config.ts`, `virtual:ds-icons`) and copied by `docs-site/scripts/sync-ds.mjs`.
+- The app loads `tokens.css` and `components.css` directly (`index.html`). The docs **copy** them at build time; never edit the copies (`docs-site/src/styles/ds-*.css`, `docs-site/public/ds/`, `docs-site/src/generated/`).
 - Layout rules use logical properties (`margin-inline-start`, `inset-inline-end`, `text-align: start`) so RTL works.
 - **Accessibility & UX requirements**:
   - **Contrast**: text 4.5:1; icons, field borders and focus ring 3:1, in both themes.
@@ -80,16 +79,6 @@ The UI styling targets **WCAG 2.2 AA**, light and dark themes, and lives in `src
 - Windows build prerequisite: `./scripts/setup-build-tools.ps1` (portable Perl for SQLCipher's OpenSSL, into `.tools/`).
 - Check (from `src-tauri/`): `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked`. Tests run against a real SQLCipher database. Add tests for every behavior change, especially security properties (leaks, injection, cross-account access).
 
-## Landing page (`site/`)
-
-- Static HTML/CSS/JS, no framework and no own dependencies. `build.mjs` builds `site/dist/` by copying `tokens.css`, `components.css`, `icons.svg` from `src/styles/` and the fonts from `@fontsource`. Run locally with `cd site; node build.mjs --serve` (http://localhost:4321).
-- `site.css` holds only site-specific styles, always with DS tokens, every class prefixed `site-`. Everything else is DS classes.
-- App "screenshots" are real DS markup (same classes as the app) inside `.site-shot`, not images. Update them when the app UI changes.
-- No third-party requests, cookies or tracking. Security headers and the CSP live in `site/vercel.json`; if you add a resource type, update the CSP deliberately.
-- The download button and version come from the latest published GitHub release at build time; publishing a release redeploys the site.
-- Legal pages (`privacidade.html`, `termos.html`, `conta-google.html`) must stay consistent with what the app actually does; change them in the same PR as the behavior.
-- Deploy: `site.yml` on push to `main` (production) or PR (preview), via the Vercel CLI and a token. Vercel is not connected to GitHub; do not "fix" that.
-
 ## Documentation site (`docs-site/`)
 
 - Astro Starlight with the DS theme. Commands (from `docs-site/`, own `pnpm-lock.yaml`): `pnpm dev`, `pnpm build`. Both run `scripts/sync-ds.mjs` first, which regenerates the DS copies (gitignored; never edit them).
@@ -121,7 +110,6 @@ The UI styling targets **WCAG 2.2 AA**, light and dark themes, and lives in `src
 - [ ] Frontend: `pnpm test` and `pnpm build` pass.
 - [ ] Backend: `cargo clippy --all-targets --locked -- -D warnings` and `cargo test --locked` pass.
 - [ ] Docs changed? Only after the user tested the local implementation and gave an explicit OK; then pt-BR plus `en`, `es`, `fr`, `it`, and `pnpm build` in `docs-site/` passes. Otherwise, leave them untouched.
-- [ ] Site changed: `node build.mjs` in `site/` passes.
 - [ ] Security-relevant: threat model updated and tests added.
 - [ ] User-visible change: ask for the OK; after it, update `CHANGELOG.md`, docs and READMEs. Never before.
 - [ ] No secrets, no user content in logs, no third-party requests.
