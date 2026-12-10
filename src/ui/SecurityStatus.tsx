@@ -1,5 +1,3 @@
-// DS: criptografia.html "Ler mensagens criptografadas e assinadas" · .sec-status com .sec-badge (--info, --warning, --danger)
-// (L67) e o painel "Segurança desta mensagem" (.menu como diálogo)
 import { useState } from "react";
 import { securityBadges } from "../lib/crypto";
 import type { MessageSecurity } from "../lib/tauri";

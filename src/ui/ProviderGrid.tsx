@@ -1,4 +1,3 @@
-// DS: selecao.html "Grade de provedores" · .provider-grid, .provider-card (__icon, __text, __name, __desc) + .lozenge "Em breve"
 import { useId } from "react";
 import { Icon } from "./Icon";
 import { Lozenge } from "./Lozenge";

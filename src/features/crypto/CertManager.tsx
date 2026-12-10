@@ -1,6 +1,3 @@
-// Composição de DS: criptografia.html "S/MIME: pedir certificado e gerenciar" · .key-manager (__bar, __body), .segmented
-// (Meus, Pessoas, Pedidos pendentes), .key-table (__who, linha com aria-selected), .key-details (__title) e .fingerprint (L65);
-// .pem-box (L69) do certificado e do pedido; modais.html .modal--warning para excluir
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { CERT_ORIGIN, certStatus, certUsage, keyDate, TRUST_LABEL } from "../../lib/crypto";
 import { keyFileName, saveText } from "../../lib/files";

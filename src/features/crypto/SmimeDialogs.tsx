@@ -1,5 +1,3 @@
-// Composição de DS: criptografia.html "S/MIME: pedir certificado e gerenciar" · .modal com .field, .select, .pem-box (L69) e
-// .modal__foot--split; PasswordField (campos.html "Senha") para o .p12
 import { useState } from "react";
 import { CERT_KINDS, COUNTRIES } from "../../lib/crypto";
 import { keyFileName, pickFile, readKeyFile, saveBase64, saveText } from "../../lib/files";

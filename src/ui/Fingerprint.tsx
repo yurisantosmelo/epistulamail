@@ -1,4 +1,3 @@
-// DS: criptografia.html · .fingerprint (--compact) (L65): impressão digital em grupos de 4, mono, selecionável
 import { fingerprintGroups, fingerprintShort } from "../lib/crypto";
 
 export function Fingerprint({ value, compact }: { value: string; compact?: boolean }) {

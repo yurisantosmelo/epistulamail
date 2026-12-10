@@ -1,9 +1,3 @@
-// DS: composicao.html "Resposta e encaminhamento" · .compose.compose--inline (__bar, __title, __fields, __body, __foot,
-//     __status), .compose__toggle, .message__quote; destinatarios.html · .chip (.is-invalid, __name, __remove),
-//     .input--line.chip-input com .input__prefix; botoes.html · .btn-split
-// DS: composicao.html "Envio" (US7) · .compose__quote-toggle, .compose__attachments com .attachment, .compose__hint,
-//     .compose.is-sending; carregamento.html · .spinner--sm no botão
-// DS: criptografia.html "Escrever com criptografia" (US13) · .chip__key (--missing) e a faixa .compose__security (L68)
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { SendCheck } from "../lib/compose";
 import { attachmentKind, avatarColor, formatBytes, initials } from "../lib/format";

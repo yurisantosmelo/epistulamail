@@ -1,7 +1,3 @@
-// DS: menus.html "Menu da conta" · .account-trigger (foto na extrema direita do header) e .menu.account-menu com
-//     __head, __name, __email, __info, __line (--warning), __pref, __label; .menu__sep; .menu-item; .segmented--fill (L40–L42);
-//     "Bloquear o Epistula" acima de "Sair" com a senha ligada (header.html, US10); arquivos.html (US15): o menu do
-//     arquivo local, com o avatar L71, renomear, importar mais e remover (.menu-item--danger)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { accountInitial, avatarColorClass } from "../lib/accounts";
 import { savedLabel, syncedLabel, unreadLabel } from "../lib/accountMenu";

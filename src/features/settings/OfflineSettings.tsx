@@ -1,5 +1,3 @@
-// Composição de DS: modais.html "Configurações" (.settings__group, .setting com .select), campos.html (.select); US10: modais.html
-// "Mudanças em ajustes que já existem" (.setting com .btn--subtle "Apagar")
 import { useEffect, useState } from "react";
 import { Button } from "../../ui/Button";
 import { formatBytes } from "../../lib/format";

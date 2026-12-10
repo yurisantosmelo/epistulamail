@@ -1,5 +1,3 @@
-// Composição de DS: criptografia.html "Adicionar chave OpenPGP" · .modal com .wizard-steps, .choice-list (L64), .field,
-// .fingerprint (L65) e .section-message--warning do backup; PasswordField (campos.html "Senha")
 import { useState } from "react";
 import { KEY_KINDS, keyName } from "../../lib/crypto";
 import { keyFileName, pickFile, readKeyFile, saveText } from "../../lib/files";

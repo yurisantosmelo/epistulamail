@@ -1,5 +1,3 @@
-// DS: modais.html "Seletor de pastas" · .modal, .folder-picker (role="listbox") com .nav-item[aria-selected],
-//     .modal__foot--split; header.html · .input--search
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { Button } from "./Button";
 import { TextField } from "./Field";

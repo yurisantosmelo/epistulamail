@@ -1,7 +1,3 @@
-// Composição de DS: leitura.html "Conversa em cards" (US8, CA6: .conversation, .message--card, .message--collapsed,
-// .conversation__more, .message__quote-toggle + .message__quote), leitura.html (.message__head, .message__body,
-// .message__frame), mensagens.html (.section-message "Imagens externas bloqueadas", erros), anexos.html, carregamento.html,
-// criptografia.html "Ler mensagens criptografadas e assinadas" (US13: .sec-status e os avisos de assinatura e de chave)
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { accountInitial, avatarColorClass } from "../../lib/accounts";
 import { conversationLayout, initiallyOpen, revealQuote, splitQuote } from "../../lib/conversation";

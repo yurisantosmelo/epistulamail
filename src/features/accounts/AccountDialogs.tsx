@@ -1,5 +1,3 @@
-// Composição de DS: modais.html (.modal, .modal--warning), campos.html (.field), selecao.html (.chip-group,
-// .color-picker), botoes.html (.btn--primary, .btn--warning, .btn--subtle)
 import { useState } from "react";
 import { ACCOUNT_COLORS, MAX_ACCOUNT_NAME, NAME_SUGGESTIONS, accountInitial } from "../../lib/accounts";
 import type { Account, AccountColor } from "../../lib/tauri";

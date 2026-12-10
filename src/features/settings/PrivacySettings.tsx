@@ -1,6 +1,3 @@
-// Composição de DS: modais.html "Configurações → Privacidade" (US10: .settings__group, .setting com .toggle, .select e
-// .btn--subtle; .section-message--warning do BitLocker; .setting-list__row--toggle com .setting-list__end e
-// .setting-list__size, L56) e os modais de PrivacyDialogs
 import { useCallback, useEffect, useState } from "react";
 import { useAppLock } from "../lock/LockGate";
 import { accountInitial, avatarColorClass } from "../../lib/accounts";

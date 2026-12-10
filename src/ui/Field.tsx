@@ -1,5 +1,3 @@
-// DS: campos.html · .field, .field__label, .input, .field__help (--error)
-// DS: selecao.html · .chip-group com .chip (.is-selected) para sugestões abaixo do campo
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Icon } from "./Icon";
 

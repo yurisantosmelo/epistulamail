@@ -1,5 +1,3 @@
-// DS: header.html "Sino de notificações" (US8, L52) · .bell com .badge.badge--primary.bell__count; .menu.notice-panel
-//     (__head, __title, __list, __foot), .notice (.is-unread, __body, __title, __text, __time, __icon --danger/--warning)
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Icon } from "./Icon";
 

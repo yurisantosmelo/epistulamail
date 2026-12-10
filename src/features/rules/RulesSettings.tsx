@@ -1,6 +1,3 @@
-// Composição de DS: regras.html (US12) · lista (L59) com a frase (L58), modelos (L62) no estado vazio e em "Nova regra",
-// editor com prévia (L60, L61), histórico (L63) e os modais de rodar agora, duplicar e excluir; .select e .btn das
-// Configurações (modais.html)
 import { useCallback, useEffect, useState } from "react";
 import { TEMPLATES, emailsLabel, emptySpec } from "../../lib/rules";
 import { api, onBackendEvent, type Account, type Folder, type Rule, type RuleRun, type RuleSpec } from "../../lib/tauri";

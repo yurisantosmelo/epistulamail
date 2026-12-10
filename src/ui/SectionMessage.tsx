@@ -1,4 +1,3 @@
-// DS: mensagens.html · .section-message e variantes --warning, --error, --success, --discovery
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 

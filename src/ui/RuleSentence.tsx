@@ -1,4 +1,3 @@
-// DS: regras.html · .rule-sentence com .rule-term (--action, --danger) e o ícone arrow-right entre condições e ações (L58)
 import { Fragment } from "react";
 import type { Term } from "../lib/rules";
 import { Icon } from "./Icon";

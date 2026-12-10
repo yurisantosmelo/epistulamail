@@ -1,4 +1,3 @@
-// DS: espacamento.html "Com comandos e divisor" · .app-shell__resizer (role="separator", .is-dragging)
 import { useRef, useState } from "react";
 import { clampWidth, keyWidth, LIST_DEFAULT, widthPercent } from "../lib/listWidth";
 

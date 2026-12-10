@@ -1,4 +1,3 @@
-// DS: regras.html "Histórico das regras" · .settings__group com .rule-history e .rule-history__row (.is-undone) (L63)
 import { runText, runWhen } from "../../lib/rules";
 import type { RuleRun } from "../../lib/tauri";
 import { Button } from "../../ui/Button";

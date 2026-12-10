@@ -1,4 +1,3 @@
-// DS: menus.html · .tooltip.tooltip--floating ligado a [data-tip], mesmo comportamento do docs.js
 import { useEffect, useRef } from "react";
 
 const TIP_ID = "floating-tip";

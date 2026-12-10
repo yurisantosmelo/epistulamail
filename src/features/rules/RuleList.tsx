@@ -1,6 +1,5 @@
-// DS: regras.html "Configurações → Regras" · .rule-list com .rule-row (__grip, __body, __name, __stats, __warn; .is-off,
-// .is-dragging) (L59), .toggle, .menu da regra; a frase em RuleSentence (L58). O arraste é por ponteiro, pela alça:
-// com o arrastar nativo da janela ligado (soltar arquivos, US15), o arraste do HTML5 não funciona no Windows.
+// O arraste é por ponteiro, pela alça: com o arrastar nativo da janela ligado (soltar arquivos),
+// o arraste do HTML5 não funciona no Windows.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { emailsLabel, isCleanup, sentence } from "../../lib/rules";
 import type { Folder, Rule } from "../../lib/tauri";

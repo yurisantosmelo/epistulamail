@@ -1,4 +1,3 @@
-// DS: mensagens.html · .banner, .banner--warning, .banner--error, .banner--announcement
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 

@@ -1,5 +1,3 @@
-// DS: header.html (logo L76) · .appbar__brand com .wordmark.wordmark--sm
-
 export function HeaderBrand() {
   return (
     <span className="appbar__brand">

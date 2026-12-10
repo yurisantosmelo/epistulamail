@@ -1,4 +1,3 @@
-// DS: threads.html · .toolbar, .toolbar.is-selecting (com seleção na lista), .toolbar__end
 import type { ReactNode } from "react";
 
 export function Toolbar({ children, end, label, selecting }: { children?: ReactNode; end?: ReactNode; label: string; selecting?: boolean }) {

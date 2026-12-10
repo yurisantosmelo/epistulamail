@@ -1,4 +1,3 @@
-// DS: botoes.html · .btn, .btn--primary, .btn--subtle, .btn--link, .btn--icon, .btn--compact, .btn--block
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Icon } from "./Icon";
 import { Spinner } from "./Spinner";

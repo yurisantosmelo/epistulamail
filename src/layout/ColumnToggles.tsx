@@ -1,5 +1,3 @@
-// DS: espacamento.html "Colunas recolhíveis" · botões .btn--subtle.btn--icon com os ícones sidebar-left e sidebar-right,
-//     aria-pressed com a coluna visível (L43)
 import { IconButton } from "../ui/Button";
 
 interface ColumnTogglesProps {

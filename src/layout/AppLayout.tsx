@@ -1,6 +1,3 @@
-// DS: espacamento.html "Em blocos" · .app-shell.app-shell--with-rail.app-shell--blocks (fundo --app-background,
-//     gaps de 8px), .has-reader; a largura da lista vem de --app-shell-list; "Colunas recolhíveis" ·
-//     .app-shell--no-folders e .app-shell--no-reader (US7)
 import type { CSSProperties, ReactNode } from "react";
 
 interface AppLayoutProps {

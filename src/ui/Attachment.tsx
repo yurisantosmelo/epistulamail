@@ -1,5 +1,3 @@
-// DS: anexos.html · .attachments, .attachment.attachment--static ("Somente informação"),
-//     .attachment__icon--pdf/--img/--doc, .attachment__name, .attachment__meta
 import { attachmentKind, formatBytes } from "../lib/format";
 import type { AttachmentInfo } from "../lib/tauri";
 import { Icon } from "./Icon";

@@ -1,5 +1,3 @@
-// DS: toasts.html · .toast-region, .toast, .toast--error/--info/--warning, .toast__title, .toast__desc, .toast__actions
-// Erros ficam até o usuário fechar; confirmações somem em 6 s.
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { IconButton } from "./Button";
 import { Icon } from "./Icon";

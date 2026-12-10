@@ -1,5 +1,3 @@
-// Composição de DS: campos.html (.field, .input, .input--password, .select), mensagens.html (.section-message),
-// botoes.html (.btn) e selecao.html (.choice, .checkbox).
 import { useState } from "react";
 import { api, isAppError, type AppError, type Connected, type ManualTest } from "../../lib/tauri";
 import { INITIAL_MANUAL_FORM, manualAccountInput, validateManualForm, type ManualFieldErrors, type ManualFormState } from "../../lib/manualAccount";

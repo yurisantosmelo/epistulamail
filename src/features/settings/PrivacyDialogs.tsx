@@ -1,5 +1,3 @@
-// DS: modais.html "Senha, chave e dados guardados" · .modal (--warning) com .input--password (L54), .section-message--warning
-// e .confirm-check (L57); o foco abre em "Cancelar" (ou no primeiro campo de senha) e o botão repete o verbo.
 import { useState, type ReactNode } from "react";
 import { mismatch, tooShort } from "../../lib/lock";
 import { formatBytes } from "../../lib/format";

@@ -1,4 +1,3 @@
-// DS: arquivos.html · .import-summary (L72): entraram, repetidas e falharam, lado a lado (US15)
 export function ImportSummary({ imported, duplicates, failed }: { imported: number; duplicates: number; failed: number }) {
   const n = (v: number) => v.toLocaleString("pt-BR");
   return (

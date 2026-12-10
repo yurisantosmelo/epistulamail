@@ -1,5 +1,3 @@
-// DS: modais.html · .blanket, .modal, .modal--warning, .modal--medium (arquivos.html, US15), .modal__foot--split, .modal__head, .modal__title, .modal__body, .modal__foot
-// Foco preso no modal; Esc fecha; o foco volta para onde estava ao fechar.
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Icon } from "./Icon";
 

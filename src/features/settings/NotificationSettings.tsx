@@ -1,5 +1,3 @@
-// Composição de DS: modais.html "Configurações → Notificações" (US8, CA4: .settings__group, .setting com .toggle, .select e
-// .segmented; .setting-list com .setting-list__row--toggle por conta)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { accountInitial, avatarColorClass } from "../../lib/accounts";
 import { api, type Account, type NotifySettings } from "../../lib/tauri";

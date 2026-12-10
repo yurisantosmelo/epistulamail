@@ -1,4 +1,3 @@
-// DS: header.html · .appbar__search com .input.input--search (ícone, campo, kbd do atalho, botão de limpar)
 import { forwardRef } from "react";
 import { IconButton } from "./Button";
 import { Icon } from "./Icon";

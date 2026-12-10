@@ -1,5 +1,3 @@
-// DS: criptografia.html "Escrever com criptografia" · .compose__security com botões aria-pressed e .compose__security-tech (L68),
-//     com "Trocar" (.btn--link) quando a conta tem OpenPGP e S/MIME (US14)
 import type { CryptoTechnology } from "../lib/tauri";
 import { Icon } from "./Icon";
 

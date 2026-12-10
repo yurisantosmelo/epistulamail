@@ -1,7 +1,3 @@
-// Composição de DS: arquivos.html (assistente de três passos, resumo L72, avatar L71) · modais.html (.modal--medium,
-// .modal__foot--split), configuracoes (.settings__group, .setting, .setting-list com __head, __row, .is-checked,
-// __name, __title, __sub, __end, __size), carregamento.html (.meter, .progress, --warning), mensagens.html
-// (.section-message), etiquetas (.lozenge), campos.html (.field), .wizard-steps (criptografia.html)
 import { useEffect, useMemo, useState } from "react";
 import { folderIcon } from "../../lib/folders";
 import { formatBytes } from "../../lib/format";

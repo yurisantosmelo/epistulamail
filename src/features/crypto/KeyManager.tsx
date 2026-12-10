@@ -1,6 +1,3 @@
-// Composição de DS: criptografia.html "Gerenciador de chaves OpenPGP" · .key-manager (__bar, __body), .input--search,
-// .segmented, menu "Importar", .key-table (__who, __id, linha com aria-selected) e .key-details (__title) com a aceitação em
-// .choice-list (L64-L66); .pem-box (L69) da chave pública; modais.html .modal--warning para excluir
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { ACCEPTANCE_CHOICES, keyDate, keyName, keyStatus, shortId } from "../../lib/crypto";
 import { keyFileName, pickFile, readKeyFile, saveText } from "../../lib/files";

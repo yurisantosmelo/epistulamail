@@ -1,6 +1,3 @@
-// Composição de DS: leitura.html (.reader, .reader__head; a conversa em cards fica no ConversationView, US8), mensagens.html
-// (.section-message de erro), carregamento.html (skeleton da leitura), vazios.html (.empty), composicao.html (.compose--inline:
-// resposta abaixo da conversa, encaminhamento acima), menus.html (.lozenge de prazo em .reader__labels)
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, isAccessLost, isAppError, type Account, type AppError, type ConversationMessage, type DraftKind, type MessageFlags, type MessageView as View, type MisleadingLink } from "../../lib/tauri";
 import { EmptyState } from "../../ui/EmptyState";

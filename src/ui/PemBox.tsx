@@ -1,4 +1,3 @@
-// DS: criptografia.html · .pem-box com .pem-box__copy (L69): texto em armadura para copiar (chave pública, pedido de certificado)
 import { useState } from "react";
 import { IconButton } from "./Button";
 

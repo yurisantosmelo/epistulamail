@@ -1,8 +1,3 @@
-// Composição de DS: composicao.html (.compose--inline, .message__quote; "Envio": citação recolhida, anexos do
-// encaminhamento, motivo do bloqueio e "Enviando…") + modais.html (confirmar descarte e "Enviar sem assunto?")
-// + criptografia.html "Escrever com criptografia" (US13: .compose__security e o aviso de destinatário sem chave)
-// Resposta, resposta a todos, encaminhamento e e-mail novo (US4, CA8), com envio (US7, CA1–CA3). O rascunho fica no
-// banco local até o envio dar certo.
 import { useEffect, useRef, useState } from "react";
 import { checkSend, outgoingBody, quoteHeader, quotedLines } from "../../lib/compose";
 import { keyName, sendLabel } from "../../lib/crypto";

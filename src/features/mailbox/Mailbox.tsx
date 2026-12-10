@@ -1,7 +1,4 @@
 // Composição de layout: Header (com a CommandBar), NavigationBlock (FoldersColumn + EmailListColumn) e ContentColumn.
-// DS: toasts.html (desfazer e erros), mensagens.html (.section-message "Você saiu desta conta" / "Reconecte esta conta" /
-// busca local), modais.html (confirmar exclusão definitiva na Lixeira); busca.html (US16): barra dos resultados
-// (L74), conta de cada resultado (L75), "Aplicar regra…", "Salvar busca" e buscas salvas na coluna de pastas
 import { QuickRuleDialog, type QuickIntent } from "../rules/RuleDialogs";
 import type { RulesRequest } from "../rules/RulesSettings";
 import { emailsLabel, suggestedName } from "../../lib/rules";

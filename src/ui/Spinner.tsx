@@ -1,4 +1,3 @@
-// DS: carregamento.html · .spinner, .spinner--sm, .spinner--lg (dentro de .btn o DS reduz para 14px)
 type SpinnerSize = "sm" | "md" | "lg";
 
 export function Spinner({ size = "md", label, className }: { size?: SpinnerSize; label?: string; className?: string }) {

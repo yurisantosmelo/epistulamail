@@ -1,5 +1,3 @@
-// DS: header.html "Sino de notificações" (US8, CA7 e D12) · .bell no fim do header, entre os botões das colunas e a foto da
-//     conta, com o painel .menu.notice-panel; vazios.html (.empty "Nada novo por aqui"); campos.html (.toggle do Não perturbe)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bellCount, bellLabel, noticeIcon, noticeText, noticeTime } from "../lib/notices";
 import { api, onBackendEvent, type Notice, type NoticeList as List, type NoticeTarget } from "../lib/tauri";

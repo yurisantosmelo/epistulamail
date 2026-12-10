@@ -1,5 +1,3 @@
-// DS: carregamento.html "Tela de desbloqueio" (L53) · .unlock, __card, __title, __text, __form, com a .brand-logo (L76); campos.html
-// .input--password (L54); mensagens.html .section-message--warning; modais.html "Apagar tudo e começar de novo?"
 import { useEffect, useState } from "react";
 import { retryLabel } from "../../lib/lock";
 import { api, isAppError } from "../../lib/tauri";

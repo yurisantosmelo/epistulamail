@@ -1,4 +1,3 @@
-// DS: campos.html "Senha" · .field, .field__label, .input.input--password (L54), .field__help (--error); botoes.html .btn--icon.btn--compact
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Icon } from "./Icon";
 

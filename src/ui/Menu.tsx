@@ -1,6 +1,3 @@
-// DS: menus.html · .menu (--wide), .menu__heading, .menu__sep, .menu__search, .menu__form, .menu__empty, .menu-item,
-//     .menu-item__text, .menu-item__meta, .menu-item.is-selected, .menu-item--danger
-// Camada fixa ancorada num ponto ou num botão; setas navegam entre itens e campos, Esc e clique fora fecham.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Icon } from "./Icon";
 

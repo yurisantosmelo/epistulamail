@@ -1,5 +1,3 @@
-// DS: modais.html · .modal (sem ícone: decisão neutra) com .modal__foot; mensagens.html · .section-message (erro).
-// Confirmação da atualização automática, aberta pela notificação "Nova versão do EpistulaMail" do sino.
 import { useEffect, useState } from "react";
 import { notesBlocks } from "../../lib/update";
 import { api, isAppError, type UpdateInfo } from "../../lib/tauri";

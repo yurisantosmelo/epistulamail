@@ -1,4 +1,3 @@
-// Composição de DS: modais.html "Configurações → Geral" (.settings__group, .setting com .segmented e .toggle)
 import { DENSITY_CHOICES } from "../../lib/appearance";
 import type { Appearance } from "../../lib/tauri";
 import { Segmented } from "../../ui/Segmented";

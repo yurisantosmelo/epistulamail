@@ -1,6 +1,3 @@
-// DS: header.html · .appbar__search com .input.input--search; busca.html (US16) · .chip-input com .chip de pessoa
-//     (.chip__op De/Para/Cc, .avatar, .is-selected no Backspace) e .chip--filter (L73); sugestões num .menu.menu--wide
-//     (.menu__heading, .menu-item com .menu-item__meta e kbd do operador); menu de período com .menu__form
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   addChip,

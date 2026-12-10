@@ -1,5 +1,3 @@
-// DS: carregamento.html "Tela de desbloqueio" (L53) · .unlock, __card, __title, __text, __form, com .brand-logo (L76);
-// mensagens.html .section-message--error; botoes.html .btn
 import { useEffect, useState } from "react";
 import { vaultBlockedDescription, type Platform } from "../../lib/lock";
 import { api, isAppError } from "../../lib/tauri";

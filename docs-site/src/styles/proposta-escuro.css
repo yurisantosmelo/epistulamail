@@ -1,5 +1,5 @@
 /* Proposta de tema escuro em teste no docs. Quando aprovada, os tokens de superfície
-   vão para design-system/tokens.css e este arquivo fica só com o que é do docs. */
+   vão para src/styles/tokens.css e este arquivo fica só com o que é do docs. */
 :root[data-theme='dark'] {
   /* Superfícies: quase preto, como no docs do OpenClaw, com degraus discretos de elevação. */
   --color-canvas: #030304;

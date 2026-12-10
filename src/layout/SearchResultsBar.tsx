@@ -1,4 +1,3 @@
-// DS: busca.html "Resultados e onde buscar" (L74) · .search-bar (__count, __end) com .segmented, .select e .btn
 import { Button } from "../ui/Button";
 import { Segmented } from "../ui/Segmented";
 import { Select } from "../ui/Select";

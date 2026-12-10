@@ -1,4 +1,3 @@
-// DS: arquivos.html · .drop-zone--overlay (L70): por cima da janela enquanto um arquivo é arrastado sobre ela (US15)
 import { Icon } from "./Icon";
 
 export function DropZone() {

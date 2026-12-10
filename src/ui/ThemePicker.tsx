@@ -1,4 +1,3 @@
-// DS: selecao.html "Tema" · .theme-picker (fieldset), .theme-option (rádio em cartão), __icon, __name, __desc
 import { useId } from "react";
 import { Icon } from "./Icon";
 

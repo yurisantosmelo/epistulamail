@@ -4,7 +4,7 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 
-const REPO = "https://github.com/elyosemite/epistulamail";
+const REPO = "https://github.com/yurisantosmelo/epistulamail";
 // Perfis nas redes: os botões só aparecem quando o endereço existir.
 const X_URL = "https://x.com/theyurimelo";
 const DISCORD_URL = "https://discord.gg/5NsPCnAUE";

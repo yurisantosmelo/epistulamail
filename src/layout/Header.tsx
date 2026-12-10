@@ -1,6 +1,3 @@
-// DS: espacamento.html "Em blocos" · .app-shell__block.app-shell__block--header com .appbar.appbar--shell (subgrid:
-//     marca sobre as pastas, busca sobre a lista e, sobre a leitura, o fim .appbar__end com os botões das colunas e a
-//     foto da conta na extrema direita, US7) e a .commandbar como segunda linha (D1 da US5)
 import type { ReactNode } from "react";
 
 interface HeaderProps {

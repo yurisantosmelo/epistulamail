@@ -1,8 +1,3 @@
-// DS: modais.html "Configurações" · .app-shell__sheet, .settings-sheet (__head), .settings, .settings__nav (tablist vertical
-//     de .nav-item), .settings__panel, .settings__title, .settings__group, .settings__group-title, .setting (__label, __desc),
-//     .setting-list (__head, .is-selecting, __bulk, __row, .is-checked, .is-disabled, __name, __title, __sub),
-//     .setting-list__row--toggle (US8, L49: linha com um toggle no fim)
-// Cobre as duas colunas, sem cobrir a coluna de contas nem o header (D2). Esc fecha; o foco volta para onde estava.
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { IconButton } from "./Button";
 import { Icon } from "./Icon";

@@ -1,4 +1,3 @@
-// DS: selecao.html / menus.html · .segmented (--fill) com role="radiogroup" e botões .btn--compact com aria-checked (L41)
 import type { KeyboardEvent } from "react";
 import { Icon } from "./Icon";
 

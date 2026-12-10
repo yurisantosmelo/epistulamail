@@ -1,4 +1,3 @@
-// DS: vazios.html · .empty, .empty__art, .empty__title, .empty__desc, .empty__actions
 import type { CSSProperties, ReactNode } from "react";
 
 /** Ilustrações publicadas em vazios.html; não crie novas aqui, peça ao DS. */

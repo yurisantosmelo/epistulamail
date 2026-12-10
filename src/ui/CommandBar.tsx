@@ -1,5 +1,3 @@
-// DS: header.html "Barra de comandos" · .commandbar (segunda linha de .app-shell__block--header), .commandbar__group, .commandbar__label,
-//     .toolbar__sep; botoes.html · .btn--primary, .btn--subtle, .btn-split
 import { forwardRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 

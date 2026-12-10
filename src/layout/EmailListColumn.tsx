@@ -1,6 +1,3 @@
-// Composição de DS: threads.html (.toolbar com checkbox da página, .is-selecting, .toolbar__count e paginação),
-// espacamento.html (.app-shell__list no bloco de navegação), carregamento.html (skeleton e .spinner--sm de
-// sincronização), vazios.html (.empty); busca.html (US16): .search-bar (L74) acima da lista
 import type { ReactNode } from "react";
 import { canGoBack, rangeLabel, type Pager } from "../lib/pagination";
 import type { AppError, Density, FolderRole, MessageHeader } from "../lib/tauri";

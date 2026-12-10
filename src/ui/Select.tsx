@@ -1,4 +1,3 @@
-// DS: campos.html "Lista de opções" · .select (select nativo + ícone chevron-down)
 import { Icon } from "./Icon";
 
 export interface SelectOption {

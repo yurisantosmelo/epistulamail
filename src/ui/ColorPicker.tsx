@@ -1,4 +1,3 @@
-// DS: selecao.html "Cor da conta" · .color-picker, .color-swatch (rádio nativo + .avatar), .color-swatch__check
 import { useId } from "react";
 import { Icon } from "./Icon";
 

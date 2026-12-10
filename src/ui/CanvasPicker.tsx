@@ -1,4 +1,3 @@
-// DS: selecao.html "Cor do fundo" · .color-picker, .color-swatch com .color-swatch__fill (cor em --swatch), .color-swatch__check
 import { useId, type CSSProperties } from "react";
 import { Icon } from "./Icon";
 

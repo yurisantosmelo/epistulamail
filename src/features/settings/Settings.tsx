@@ -1,5 +1,3 @@
-// Composição de DS: modais.html "Configurações" (.settings-sheet sobre as duas colunas, D2) + vazios.html (.empty
-// "Em breve" nas seções ainda sem opções); criptografia.html: o gerenciador de chaves troca a folha (L66)
 import { useState } from "react";
 import type { Account, Appearance } from "../../lib/tauri";
 import { CryptoSettings } from "../crypto/CryptoSettings";

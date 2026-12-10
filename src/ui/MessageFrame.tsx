@@ -1,5 +1,3 @@
-// DS: leitura.html "Corpo em HTML" · .message__frame (fundo --color-surface-paper)
-//
 // Segurança (US2, CA4): o HTML já chega sanitizado do Rust e com CSP própria. O iframe usa
 // sandbox SEM allow-scripts, então nada do e-mail executa. allow-same-origin existe só para este
 // componente medir a altura do conteúdo e interceptar cliques em links; sem scripts no iframe,

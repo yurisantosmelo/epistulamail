@@ -1,5 +1,3 @@
-// DS: modais.html "Link que leva a outro lugar" · .modal--warning com .link-check (L55): o que o texto mostra e o que
-// abre, com só o domínio de destino em <mark>. O foco abre em "Cancelar".
 import type { MisleadingLink } from "../../lib/tauri";
 import { Button } from "../../ui/Button";
 import { Modal } from "../../ui/Modal";

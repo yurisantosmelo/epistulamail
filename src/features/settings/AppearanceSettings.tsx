@@ -1,5 +1,3 @@
-// Composição de DS: modais.html "Configurações" (.settings__group) + selecao.html (.theme-picker; .color-picker com
-// .color-swatch__fill)
 import { CANVAS_CHOICES, canvasToken, THEME_CHOICES } from "../../lib/appearance";
 import type { Appearance } from "../../lib/tauri";
 import { CanvasPicker } from "../../ui/CanvasPicker";

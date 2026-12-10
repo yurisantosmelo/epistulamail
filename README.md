@@ -5,9 +5,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/elyosemite/epistulamail/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/elyosemite/epistulamail/ci.yml?branch=main&style=flat-square&label=ci" alt="CI status"></a>
-  <a href="https://github.com/elyosemite/epistulamail/releases/latest"><img src="https://img.shields.io/github/v/release/elyosemite/epistulamail?style=flat-square&label=release" alt="Latest release"></a>
-  <a href="https://github.com/elyosemite/epistulamail/releases/latest"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D4?style=flat-square" alt="Windows | Linux"></a>
+  <a href="https://github.com/yurisantosmelo/epistulamail/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/yurisantosmelo/epistulamail/ci.yml?branch=main&style=flat-square&label=ci" alt="CI status"></a>
+  <a href="https://github.com/yurisantosmelo/epistulamail/releases/latest"><img src="https://img.shields.io/github/v/release/yurisantosmelo/epistulamail?style=flat-square&label=release" alt="Latest release"></a>
+  <a href="https://github.com/yurisantosmelo/epistulamail/releases/latest"><img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078D4?style=flat-square" alt="Windows | Linux"></a>
   <a href="https://www.epistulamail.com"><img src="https://img.shields.io/badge/site-epistulamail.com-1D7AFC?style=flat-square" alt="Site"></a>
 </p>
 
@@ -15,13 +15,13 @@
 
 EpistulaMail is an open-source desktop email client for Windows and Linux. It connects Google and personal Microsoft accounts over OAuth, keeps mail in an encrypted SQLCipher database on your computer, and opens old email archives (`.mbox`, `.pst`, `.msg`, `.eml`) with no account or network. There is no EpistulaMail account, cloud, telemetry or paid tier.
 
-[Website](https://www.epistulamail.com) · [Docs](https://docs.epistulamail.com) · [Download](https://github.com/elyosemite/epistulamail/releases/latest) · [Changelog](CHANGELOG.md) · [Threat model](docs/arquitetura-e-ameacas.md) · [Design system](design-system/)
+[Website](https://www.epistulamail.com) · [Docs](https://docs.epistulamail.com) · [Download](https://github.com/yurisantosmelo/epistulamail/releases/latest) · [Changelog](CHANGELOG.md) · [Threat model](docs/arquitetura-e-ameacas.md)
 
 ![EpistulaMail inbox with three accounts, folders and labels, the message list and an open newsletter in the reading pane](docs/images/epistula-caixa-de-entrada.png)
 
 ## Install
 
-Download the latest release from [GitHub](https://github.com/elyosemite/epistulamail/releases/latest): `EpistulaMail_<version>_x64-setup.exe` for Windows 10/11 (64-bit), or the AppImage/`.deb` for Linux (it needs the Secret Service). The installer is not code-signed yet, so check the SHA-256 published with the release before running it. New versions install over the old one and keep accounts and messages.
+Download the latest release from [GitHub](https://github.com/yurisantosmelo/epistulamail/releases/latest): `EpistulaMail_<version>_x64-setup.exe` for Windows 10/11 (64-bit), or the AppImage/`.deb` for Linux (it needs the Secret Service). The installer is not code-signed yet, so check the SHA-256 published with the release before running it. New versions install over the old one and keep accounts and messages.
 
 ## What it does
 
@@ -64,7 +64,7 @@ cargo clippy --all-targets -- -D warnings
 
 ## Layout
 
-`src/` React interface · `src-tauri/` Rust backend · `design-system/` tokens and components · `site/` landing page · `docs-site/` user docs · `docs/` architecture and threat model.
+`src/` React interface and styles · `src-tauri/` Rust backend · `docs-site/` user docs · `docs/` architecture and threat model.
 
 ## Contributing
 

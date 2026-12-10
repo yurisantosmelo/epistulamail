@@ -1,8 +1,3 @@
-// DS: leitura.html · .reader (com .reader--fluid na casca em blocos, US5), .reader__head, .reader__subject, .message, .message__head, .message__from, .message__addr,
-//     .message__to[aria-expanded] + .message__recipients ("Destinatários expandidos"), .message__time, .message__body
-// DS: carregamento.html "Painel de leitura" · .skeleton--title, .skeleton--avatar, .skeleton--line
-// DS: espacamento.html · .app-shell__back (visível só abaixo de 960px)
-// Lacuna L14: leitura.html agrupa as ações do cabeçalho com .row, que só existe em docs.css; aqui usa .toolbar__end.
 import { useId, useState, type ReactNode } from "react";
 import { Avatar } from "./Avatar";
 import { IconButton } from "./Button";

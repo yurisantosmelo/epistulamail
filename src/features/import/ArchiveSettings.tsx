@@ -1,5 +1,3 @@
-// Composição de DS: arquivos.html "Configurações → Geral" (.settings__group com .setting-list__row--toggle,
-// .setting-list__end e __size, o avatar L71 e o botão de abrir outro arquivo) · modais.html (remover)
 import { useCallback, useEffect, useState } from "react";
 import { formatBytes } from "../../lib/format";
 import { FORMAT_LABEL } from "../../lib/importing";

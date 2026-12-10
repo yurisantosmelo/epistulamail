@@ -1,4 +1,3 @@
-// DS: criptografia.html · .choice-list com .choice-card (__icon, __title, __desc) (L64): uma opção de um assistente, como rádio grande
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 

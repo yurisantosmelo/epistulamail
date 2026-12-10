@@ -1,5 +1,3 @@
-// DS: busca.html "Ações nos resultados e aplicar regra" (US16) · .modal.modal--medium com .choice-list de
-// .choice-card (L64), a frase da regra (L58) e .rule-preview (L61)
 import { useEffect, useState } from "react";
 import { emailsLabel, sentence } from "../../lib/rules";
 import { api, type Folder, type Rule, type RulePreview } from "../../lib/tauri";

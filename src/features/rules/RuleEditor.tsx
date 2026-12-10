@@ -1,6 +1,3 @@
-// DS: regras.html "Editor de regra" · .rule-editor (__main, __back) com .rule-block (__head, __add) e .rule-cond (L60),
-// .rule-preview (__count, __hint, __list, __item) (L61), .segmented, .select, .input, .confirm-check (L57),
-// .section-message ("Como vai ficar" e regra encoberta) e a frase em RuleSentence (L58)
 import { useEffect, useId, useState } from "react";
 import {
   FIELDS,

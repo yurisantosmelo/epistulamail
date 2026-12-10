@@ -1,5 +1,3 @@
-// DS: regras.html "Rodar agora" e "Criar a partir de uma mensagem" · .modal (sem ícone: são decisões neutras),
-// .modal__foot--split, .chip-group com .chip (.is-selected), .select, .confirm-check (L57); modais.html para excluir
 import { useEffect, useState } from "react";
 import { emailsLabel, emptySpec, targetFolders } from "../../lib/rules";
 import { api, type Folder, type Rule, type RuleAction, type RuleCondition, type RuleSpec, type RuleSuggestions } from "../../lib/tauri";

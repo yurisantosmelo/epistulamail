@@ -1,5 +1,3 @@
-// DS: leitura.html "Conversa em cards" (US8, L46 e L47) · .conversation, .message.message--card, .message--collapsed
-//     (.is-unread, .snip), .conversation__more com .badge, .message__quote-toggle e .message__quote
 import type { KeyboardEvent, ReactNode } from "react";
 import { Button } from "./Button";
 

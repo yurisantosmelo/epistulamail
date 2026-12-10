@@ -1,6 +1,3 @@
-// Composição de DS: header.html (.commandbar, segunda linha do bloco do header), menus.html (.menu "Mover para" com
-// .menu__search, .menu__form e .menu__empty; menu de resposta; menu "Sinalizar" com .menu-item__meta), modais.html
-// (.folder-picker); busca.html "Ações nos resultados" (US16): "Aplicar regra…" nos resultados da busca
 import type { QuickIntent } from "../features/rules/RuleDialogs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { canReceive, folderIcon } from "../lib/folders";

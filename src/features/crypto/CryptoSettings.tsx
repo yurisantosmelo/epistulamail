@@ -1,5 +1,3 @@
-// Composição de DS: criptografia.html "Configurações → Criptografia" · .settings__group, .choice-list (L64) com
-// .fingerprint--compact (L65), .setting com .toggle, .segmented e .select, .section-message; grupo S/MIME (US14)
 import { useCallback, useEffect, useState } from "react";
 import { keyDate, keyName } from "../../lib/crypto";
 import { api, type Account, type CryptoSettings as Settings, type PgpKey, type SmimeCert } from "../../lib/tauri";
