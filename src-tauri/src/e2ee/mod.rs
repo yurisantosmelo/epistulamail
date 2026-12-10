@@ -2,19 +2,25 @@
 //! as chaves e os certificados que chegam nas mensagens, escolhe as chaves e os certificados do envio e
 //! confere quais destinatários têm um ou outro. Logs: só resultados, nunca endereços, chaves ou conteúdo.
 
+pub(crate) mod key_lookup;
+pub(crate) mod openpgp;
+pub(crate) mod pgp_mime;
+pub(crate) mod pgp_store;
+pub(crate) mod smime;
+pub(crate) mod smime_mime;
+pub(crate) mod smime_store;
+
 use mail_parser::{MessageParser, MimeHeaders};
+use openssl::x509::X509;
 use pgp::composed::{SignedPublicKey, SignedSecretKey};
 use serde::Serialize;
 
 use crate::error::AppError;
-use crate::openpgp::{self, ParsedKey, Verification};
-use crate::pgp_mime::{self, Found};
-use crate::pgp_store;
 use crate::session::AppState;
-use crate::smime::{self, Trust};
-use crate::smime_mime;
-use crate::smime_store;
-use openssl::x509::X509;
+
+use self::openpgp::{ParsedKey, Verification};
+use self::pgp_mime::Found;
+use self::smime::Trust;
 
 /// O que a leitura mostra sobre a segurança de uma mensagem (CA7).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -411,7 +417,7 @@ pub fn import(c: &mut rusqlite::Connection, data: &[u8], passphrase: Option<&str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::openpgp::KeyKind;
+    use super::openpgp::KeyKind;
     use crate::store::tests::{account, test_db};
 
     #[test]
@@ -442,8 +448,8 @@ mod tests {
 
     #[test]
     fn smime_import_matches_requests_and_send_needs_every_certificate() {
-        use crate::smime::tests::{issue, person, test_ca};
-        use crate::smime::{CertKind, Subject};
+        use super::smime::tests::{issue, person, test_ca};
+        use super::smime::{CertKind, Subject};
         let t = test_db();
         let (ca, ca_key) = test_ca();
         let roots = std::slice::from_ref(&ca);
@@ -502,8 +508,8 @@ mod tests {
 
     #[test]
     fn smime_messages_open_verify_and_collect_the_signer() {
-        use crate::smime::tests::{person, test_ca};
-        use crate::smime::CertKind;
+        use super::smime::tests::{person, test_ca};
+        use super::smime::CertKind;
         let (ca, ca_key) = test_ca();
         let roots = std::slice::from_ref(&ca);
         let (ana, ana_key) = person("ana@x.com", CertKind::Rsa3072, &ca, &ca_key);

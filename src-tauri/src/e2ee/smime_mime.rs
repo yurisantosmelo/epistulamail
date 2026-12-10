@@ -8,7 +8,7 @@ use lettre::message::header::{ContentTransferEncoding, ContentType};
 use lettre::message::Body;
 use mail_parser::{MessageParser, MimeHeaders, PartType};
 
-use crate::pgp_mime::canonical;
+use super::pgp_mime::canonical;
 
 /// Base64 em linhas de 76 caracteres, como o MIME pede.
 fn base64_lines(der: &[u8]) -> String {
@@ -126,8 +126,8 @@ pub fn find(raw: &[u8]) -> Found {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::smime::tests::{person, test_ca};
-    use crate::smime::{self, CertKind, Checked};
+    use super::super::smime::tests::{person, test_ca};
+    use super::super::smime::{self, CertKind, Checked};
     use lettre::message::SinglePart;
 
     #[test]

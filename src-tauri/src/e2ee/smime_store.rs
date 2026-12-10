@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::db::sql_error;
 use crate::error::AppError;
-use crate::smime::{self, Trust};
+use super::smime::{self, Trust};
 use crate::store::now;
 
 /// Um certificado como o gerenciador o mostra (CA2).
@@ -244,8 +244,8 @@ pub fn delete_request(conn: &Connection, id: i64) -> Result<(), AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::smime::tests::{issue, person, test_ca};
-    use crate::smime::{CertKind, Subject};
+    use super::super::smime::tests::{issue, person, test_ca};
+    use super::super::smime::{CertKind, Subject};
     use crate::store::tests::{account, test_db};
 
     #[test]
@@ -262,7 +262,7 @@ mod tests {
             assert_eq!(certs_for(c, "ana@x.com").unwrap().len(), 1, "mas verifica a assinatura");
 
             let (me, key) = person("eu@x.com", CertKind::Rsa3072, &ca, &ca_key);
-            let der = crate::smime::private_key_der(&key).unwrap();
+            let der = smime::private_key_der(&key).unwrap();
             upsert_cert(c, &me, std::slice::from_ref(&ca), Some(&der), "pkcs12").unwrap();
             // Importar de novo só o certificado não apaga a chave nem a cadeia.
             let again = upsert_cert(c, &me, &[], None, "imported").unwrap();
@@ -271,7 +271,7 @@ mod tests {
             assert_eq!(my_certs(c).unwrap().len(), 1);
             assert!(usable_cert_for(c, "eu@x.com", &[]).unwrap().is_some(), "o meu vale sem a cadeia");
             assert_eq!(list_certs(c).unwrap().len(), 2);
-            delete_cert(c, &crate::smime::fingerprint(&ana)).unwrap();
+            delete_cert(c, &smime::fingerprint(&ana)).unwrap();
             assert!(certs_for(c, "ana@x.com").unwrap().is_empty());
             Ok(())
         })
@@ -284,11 +284,11 @@ mod tests {
         let (ca, ca_key) = test_ca();
         t.db.with(|c| {
             let a = account(c, "eu@x.com");
-            let req = crate::smime::generate_request(CertKind::P256, &Subject { name: "Eu", email: "eu@x.com", organization: None, country: None }).unwrap();
+            let req = smime::generate_request(CertKind::P256, &Subject { name: "Eu", email: "eu@x.com", organization: None, country: None }).unwrap();
             let row = insert_request(c, &NewRequest { account_id: &a.id, email: "eu@x.com", name: "Eu", organization: None, country: None, algorithm: "ECDSA P-256" }, &req).unwrap();
             assert_eq!(list_requests(c).unwrap().len(), 1);
             let cert = issue(&row.csr_pem, &ca, &ca_key, 0, 365);
-            let (id, email, key) = request_for_key(c, &crate::smime::public_key_der(&cert).unwrap()).unwrap().unwrap();
+            let (id, email, key) = request_for_key(c, &smime::public_key_der(&cert).unwrap()).unwrap().unwrap();
             assert_eq!((id, email.as_str()), (row.id, "eu@x.com"));
             assert_eq!(key.as_slice(), req.private_key.as_slice());
             delete_request(c, id).unwrap();
